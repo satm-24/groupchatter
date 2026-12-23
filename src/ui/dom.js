@@ -17,7 +17,7 @@ const s = (tag, attrs, ...kids) => fill(document.createElementNS(NS, tag), attrs
 const $ = id => document.getElementById(id);
 const put = (el, ...kids) => { el.replaceChildren(...kids.flat(5).filter(k => k !== null && k !== undefined && k !== false)); return el; };
 
-const INK = '#1e1a78', RED = '#e2342a', PINK = '#ffc4da', SKY = '#a8dcf4', BUTTER = '#ffe07a', WHITE = '#ffffff';
+const INK = '#16352D', RED = '#B8391F', SKY = '#BFDDE3', MOSS = '#DCE9DD', OCHRE = '#EDB548', PAPER = '#F3F6F2';
 
 const num = n => Math.round(n).toLocaleString('en-US');
 const pct = (x, d = 0) => (x * 100).toFixed(d) + '%';
@@ -43,7 +43,8 @@ function showTip(el, content, x, y) {
   tip.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, cx - r.width / 2)) + 'px';
   tip.style.top = (top - r.height - 10 < 8 ? (y === undefined ? b.bottom : y) + 14 : top - r.height - 10) + 'px';
 }
-const hideTip = () => { tip.hidden = true; tipFor = null; };
+// Emptied as well as hidden, so a name from the last hover can't outlive "Erase everything".
+const hideTip = () => { tip.hidden = true; tip.replaceChildren(); tip.removeAttribute('style'); tipFor = null; };
 addEventListener('scroll', hideTip, { passive: true, capture: true });
 addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
 function hint(el, content) {

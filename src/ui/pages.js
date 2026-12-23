@@ -2,31 +2,50 @@
 const LOCK = () => s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d: 'M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7zm2 0h4V5a2 2 0 0 0-4 0z', fill: 'currentColor' }));
 const go = view => { S.view = view; S.error = null; render('top'); };
 const topBar = () => h('div', { class: 'wrap top' }, h('button', { class: 'brand', type: 'button', onclick: () => go('home') }, 'Picture Day'),
-  h('div', { class: 'row' }, S.view !== 'safety' && h('button', { class: 'link', type: 'button', onclick: () => go('safety') }, 'How we keep it private'), S.report && S.view !== 'book' && h('button', { class: 'link', type: 'button', onclick: () => go('book') }, 'Back to the yearbook')));
+  h('div', { class: 'row' }, S.view !== 'safety' && h('button', { class: 'link', type: 'button', onclick: () => go('safety') }, 'How we keep it private'), S.report && S.view !== 'book' && h('button', { class: 'link', type: 'button', onclick: () => go('book') }, 'Back to the guide')));
 
-const COVER = [14, 72, 131, 9, 203, 58, 311, 27, 88, 164, 5, 240, 417, 36, 502, 77, 19, 360, 145, 91];
+/* The seven friends from the sample chat: bird, name, species, what they're known for, then where they sit. */
+const COVER = [['rooster', 'Priya', 'rooster', 'starts the plans', 120, 264, 304], ['canary', 'Bea', 'canary', 'ray of sunshine', 310, 279, 318], ['mallard', 'Theo', 'mallard', 'ducks out', 496, 286, 325], ['pigeon', 'You', 'homing pigeon', 'gets the message there', 676, 284, 323],
+  ['grouse', 'Dani', 'red grouse', 'certified hater', 858, 274, 314], ['flamingo', 'Marcus', 'flamingo', 'always says maybe', 1036, 257, 298], ['woodpecker', 'Kofi', 'downy woodpecker', 'always down', 1226, 178, 304]];
+function coverWire(land) {
+  return h('div', { class: 'wirebox', tabindex: 0, role: 'group', 'aria-label': 'Birds on a wire' }, s('svg', { viewBox: '0 0 1360 400', role: 'img', 'aria-label': 'Seven friends drawn as birds on a telephone wire: ' + COVER.map(c => `${c[1]} the ${c[2]}, ${c[3]}`).join('. ') },
+    s('g', { fill: 'none', stroke: INK, 'stroke-width': 3.5 }, s('path', { d: 'M0 250Q590 330 1184 235' }), s('path', { d: 'M1200 235Q1280 262 1360 264' })),
+    s('path', { fill: '#5B4030', d: 'M1184 6H1210V400H1184ZM1130 26H1264V40H1130Z' }), s('path', { fill: INK, d: 'M1138 12H1150V26H1138ZM1244 12H1256V26H1244Z' }),
+    COVER.map(([bird, , , , x, y], i) => s('g', { transform: `translate(${x} ${y}) scale(1.35)` }, s('g', { class: land && 'land', css: { 'animation-delay': i * 80 + 'ms' } }, Birds.shapes(bird)))),
+    COVER.map(([bird, name, kind, trait, x, , y]) => s('g', { transform: `translate(${x} ${y})`, 'text-anchor': bird === 'woodpecker' ? 'start' : 'middle' }, s('text', { class: 'n' }, name), s('text', { class: 'l', y: 25, css: kind.length > 14 ? { 'font-size': '17px' } : {} }, kind), s('text', { y: 49 }, trait)))));
+}
+/* One duck seen from three distances, one for each privacy setting. */
+const DUCK = 'M-46-30C-58-34-70-44-74-56C-66-54-62-58-58-62C-44-54-10-56 9-54C12-66 18-72 18-82C18-100 46-102 50-88C56-88 62-82 74-80C78-76 70-72 60-72C48-72 40-62 37-50C42-40 40-10 0-6C-34-6-46-20-46-30Z';
+const VIEWS = {
+  numbers: () => [s('path', { d: DUCK, fill: INK, transform: 'scale(.62)' }), s('path', { d: 'M-150-2H150', stroke: INK, 'stroke-width': 2.5 })],
+  gist: () => [s('path', { d: 'M-62-126A76 76 0 1 0-62 26A76 76 0 0 0 0-6A76 76 0 1 0 0-94A76 76 0 0 0-62-126Z', fill: SKY }), s('g', { transform: 'translate(-4 0) scale(1.05)' }, Birds.shapes('mallard'))],
+  receipts: () => s('g', { transform: 'translate(-112 236) scale(3.7)' }, Birds.shapes('mallard'))
+};
+const viewPic = k => s('svg', { viewBox: '-150 -130 300 160', class: 'view', 'aria-hidden': 'true', css: k === 'gist' ? { background: INK } : {} }, VIEWS[k]());
+const cap = t => t[0].toUpperCase() + t.slice(1);
+
 function home() {
-  const flash = !home.done; home.done = true;
+  const first = !home.done; home.done = true;
+  const key = (id, trait) => h('li', {}, Birds.icon(id), h('div', {}, h('b', {}, cap(Birds.LIST[id].name)), trait));
   return [
-    h('section', { class: 'cover' },
-      h('div', { class: 'say' },
-        h('div', { class: 'top' }, h('span', { class: 'brand' }, 'Picture Day'), h('button', { class: 'link', type: 'button', onclick: () => go('safety') }, 'How we keep it private')),
-        h('div', { class: 'mid' },
-          S.erased && h('p', { class: 'note', role: 'status' }, S.erased),
-          h('h1', {}, 'Your group chat made a yearbook'),
-          h('p', { class: 'lead' }, 'Find out who starts the plans, who always says maybe, and who kills the chat. Works for two people or up to 15.'),
-          h('div', { class: 'row' }, h('button', { class: 'btn go', type: 'button', onclick: () => openSample() }, 'Open the sample yearbook'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Make yours'))),
-        h('p', { class: 'small' }, h('strong', {}, 'Your texts stay on your computer.'), ' There is no upload, no account and no tracking.', why('The app is one file that runs inside your browser. It is blocked from using the internet, so it has no way to send your chats to us or anyone else.', true))),
-      h('div', { class: 'sheet', 'aria-hidden': 'true' }, COVER.map((seed, i) => { const d = h('div', {}, Portrait.draw(seed, { bg: Portrait.PAPERS[(i * 2 + Math.floor(i / 4)) % 5] })); if (flash) { d.className = 'flash'; d.style.animationDelay = (120 + (i * 7 % 20) * 55) + 'ms'; } return d; }))),
-    h('section', { class: 'pink page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What goes in the book'),
+    h('section', { class: 'cover sky' }, topBar(),
+      h('div', { class: 'wrap' }, h('h1', {}, 'A field guide to your group chat'),
+        h('div', { class: 'say' }, S.erased && h('p', { class: 'note', role: 'status' }, S.erased),
+          h('p', { class: 'lead' }, 'Find out who starts the plans, who always says maybe, and who ducks out. Works for two people or up to 15.'),
+          h('div', { class: 'row' }, h('button', { class: 'btn go', type: 'button', onclick: () => openSample() }, 'See the sample chat'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Make yours')),
+          h('p', { class: 'small' }, h('strong', {}, 'Your texts stay on your computer.'), ' There is no upload, no account and no tracking.', why('The app is one file that runs inside your browser. It is blocked from using the internet, so it has no way to send your chats to us or anyone else.', true)))),
+      coverWire(first)),
+    h('section', { class: 'paper page' }, h('div', { class: 'wrap' }, h('h2', {}, 'Which bird are you?'), h('p', { class: 'lead' }, 'You get your bird for how you text. Win the award and the bird is yours.'),
+      h('ul', { class: 'key' }, AWARD_ORDER.map(id => key(AWARDS[id].bird, AWARDS[id].trait)), key('pigeon', 'gets the message there'), key('sparrow', 'always around')))),
+    h('section', { class: 'moss page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What goes in the guide'),
       h('div', { class: 'trio' },
         h('div', {}, h('h3', {}, 'Superlatives'), h('p', {}, 'Most likely to cancel. Class clown. Certified hater. Guess who won first, then see the proof.')),
-        h('div', {}, h('h3', {}, 'The social map'), h('p', {}, 'Who sits together at lunch, based on who answers who. Plus the other group chats you share.')),
-        h('div', {}, h('h3', {}, 'Report cards'), h('p', {}, 'Every number behind it, for any dates you pick. Sort it, or copy it into a spreadsheet.'))),
-      h('p', { class: 'lead' }, 'It speaks Gen Z ("bet", "wyd", "no cap"), millennial ("adulting", "lol") and grandma ("Love, Mom").'))),
-    h('section', { class: 'white page' }, h('div', { class: 'wrap' }, h('h2', {}, 'You decide how much it reads'),
-      h('div', { class: 'trio' }, Object.values(MODES).map(m => h('div', {}, h('h3', {}, m.name), h('p', {}, m.line)))),
-      h('div', { class: 'row', css: { 'margin-top': '34px' } }, h('button', { class: 'btn', type: 'button', onclick: () => go('safety') }, 'See exactly how it stays private'))))
+        h('div', {}, h('h3', {}, 'Who flocks together'), h('p', {}, 'A map of who answers who, plus the other group chats you share.')),
+        h('div', {}, h('h3', {}, 'Field notes'), h('p', {}, 'Every number behind it, for any dates you pick. Sort it, or copy it into a spreadsheet.'))),
+      h('p', { class: 'lead', css: { 'margin-top': '34px' } }, 'It speaks Gen Z ("bet", "wyd", "no cap"), millennial ("adulting", "lol") and grandma ("Love, Mom").'))),
+    h('section', { class: 'pine page' }, h('div', { class: 'wrap' }, h('h2', {}, 'You decide how close it looks'), h('p', { class: 'lead' }, 'Pick one before you open your chat. All three run on your computer and nowhere else.'),
+      h('div', { class: 'trio' }, Object.entries(MODES).map(([k, m]) => h('div', {}, viewPic(k), h('h3', {}, m.name + (k === 'gist' ? ' (our pick)' : '')), h('p', {}, m.far)))),
+      h('div', { class: 'row', css: { 'margin-top': '36px' } }, h('button', { class: 'btn', type: 'button', onclick: () => go('safety') }, 'See exactly how it stays private'))))
   ];
 }
 
@@ -45,7 +64,7 @@ const STEPS = {
       h('li', {}, 'Choose to back up to this computer. Leave ', h('strong', {}, 'Encrypt local backup'), ' off, or the file can\'t be read.'),
       h('li', {}, 'When it finishes, open File Explorer and paste ', h('code', {}, '%USERPROFILE%\\Apple\\MobileSync\\Backup')),
       h('li', {}, 'Open the newest folder, then the folder named ', h('code', {}, '3d'), '. Find the file starting ', h('code', {}, '3d0d7e5f'), ' and drop it below.')),
-    h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Delete that backup after.'), ' An unencrypted backup is a full, readable copy of your phone. Once your yearbook is made, delete it or turn encryption back on.'),
+    h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Delete that backup after.'), ' An unencrypted backup is a full, readable copy of your phone. Once your guide is made, delete it or turn encryption back on.'),
       h('p', { class: 'small', css: { 'margin-top': '16px' } }, 'If you use iTunes instead, the folder is ', h('code', {}, '%APPDATA%\\Apple Computer\\MobileSync\\Backup'), '.'))],
   phone: () => [h('div', {}, h('h3', {}, 'You\'ll need a computer for this part'), h('p', {}, 'Every iPhone keeps this file, but Apple doesn\'t let any app open it on the phone. A Mac that gets your texts is the easiest way. A Windows PC works too, using a backup.')),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Careful with apps that say otherwise.'), ' Anything that promises to read your iMessages straight from the phone is asking you to forward, screenshot or upload them.'))]
@@ -60,7 +79,7 @@ function takeFiles(list) {
 function modePicker(name, onPick) {
   return h('div', { class: 'modes', role: 'radiogroup', 'aria-label': 'How much it reads' }, Object.entries(MODES).map(([k, m]) => h('label', { class: 'mode' },
     h('input', { type: 'radio', name, value: k, checked: S.mode === k, 'aria-label': m.name + '. ' + m.line, onchange: () => onPick(k) }),
-    h('strong', {}, m.name), m.line, h('ul', {}, m.list.map(([y, t]) => h('li', { class: y ? 'y' : 'n' }, t))), h('span', { class: 'tag' }, m.tag))));
+    viewPic(k), h('strong', {}, m.name), h('p', {}, m.far), h('ul', {}, m.list.map(([y, t]) => h('li', { class: y ? 'y' : 'n' }, t))), h('span', { class: 'tag' }, m.tag))));
 }
 function importer() {
   S.os = S.os || guessOS();
@@ -75,9 +94,9 @@ function importer() {
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); takeFiles(e.dataTransfer.files); });
-  const previewNote = h('div', { class: 'drop', id: 'drop' }, h('h3', {}, 'This online preview only has made-up chats'), h('p', {}, 'Your real chats belong in the private version, a single file you open on your own computer. It works with the wifi off.'), h('button', { class: 'btn go', type: 'button', onclick: () => openSample() }, 'Open the sample yearbook'));
+  const previewNote = h('div', { class: 'drop', id: 'drop' }, h('h3', {}, 'This online preview only has made-up chats'), h('p', {}, 'Your real chats belong in the private version, a single file you open on your own computer. It works with the wifi off.'), h('button', { class: 'btn go', type: 'button', onclick: () => openSample() }, 'See the sample chat'));
 
-  const chats = S.rooms && h('section', { class: 'sky page', id: 'chats' }, h('div', { class: 'wrap' }, h('h2', {}, 'Pick a chat'),
+  const chats = S.rooms && h('section', { class: 'paper page', id: 'chats' }, h('div', { class: 'wrap' }, h('h2', {}, 'Pick a chat'),
     h('p', { class: 'lead' }, 'We found ', plural(S.rooms.length, 'chat'), '. No texts have been opened yet. Only the one you pick will be.', why('This list is built from who is in each chat and how many texts it has. The words are not touched until you choose.', true)),
     h('label', { class: 'row', css: { 'margin-top': '18px' } }, 'Only read texts from', h('select', { class: 'field', onchange: e => { S.since = Number(e.target.value); S.sinceDays = e.target.selectedIndex; } },
       [['all of it', 0], ['the past year', 365], ['the past 2 years', 730], ['the past 6 months', 182]].map(([t, d], i) => h('option', { value: d ? Date.now() - d * DAY : 0, selected: S.sinceDays === i }, t)))),
@@ -85,8 +104,8 @@ function importer() {
       h('span', {}, h('b', {}, roomName(r, k)), h('span', { class: 'small' }, r.tooBig ? `${r.size} people. The limit is 15.` : r.group ? `${r.size} people` : 'Just the two of you')),
       h('span', { class: 'when small' }, r.last ? 'Last text ' + day(r.last) : ''), h('span', { class: 'c' }, num(r.count))))))));
 
-  return [h('div', { class: 'butter' }, topBar(), h('div', { class: 'wrap page', css: { 'padding-top': '20px' } }, h('div', { class: 'steps' },
-      h('section', { class: 'step' }, h('h1', { css: { 'font-size': 'clamp(38px,5.4vw,70px)' } }, 'Make your yearbook'), h('p', { class: 'lead' }, 'First, how much can it read?'), modePicker('mode', k => { S.mode = k; if (S.rooms && !S.demo) { S.rooms = null; render(); } })),
+  return [h('div', { class: 'sky' }, topBar(), h('div', { class: 'wrap page', css: { 'padding-top': '20px' } }, h('div', { class: 'steps' },
+      h('section', { class: 'step' }, h('h1', {}, 'Make your field guide'), h('p', { class: 'lead' }, 'First, how close can it look?'), modePicker('mode', k => { S.mode = k; if (S.rooms && !S.demo) { S.rooms = null; render(); } })),
       h('section', { class: 'step' }, h('h2', {}, 'Get your Messages file'),
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Your computer', css: { width: 'fit-content', 'margin-top': '14px' } }, [['mac', 'Mac'], ['win', 'Windows'], ['phone', 'Just an iPhone']].map(([k, t]) => h('button', { type: 'button', 'data-k': 'os' + k, 'aria-pressed': String(S.os === k), onclick: () => { S.os = k; render(); } }, t))),
         h('div', { class: 'how' }, STEPS[S.os]())),
@@ -107,7 +126,7 @@ const LIMITS = [
   ['A computer that already has malware', 'If something bad is on your machine, it can read your Messages file with or without us.'],
   ['Browser extensions', 'Some extensions can see every page you open, this one included. A private window turns most of them off.'],
   ['The copy you made', 'That chat.db on your Desktop is your whole text history. Delete it and empty the Trash when you\'re done.'],
-  ['Screenshots', 'Once a yearbook page is in the group chat, it\'s out there. Switch names to initials or hidden first.'],
+  ['Screenshots', 'Once a page is in the group chat, it\'s out there. Switch names to initials or hidden first.'],
   ['Your friends didn\'t sign up', 'They\'re in your chat, but they never picked a privacy setting. Be kind, and ask before you post it anywhere public.'],
   ['No outside audit yet', 'We tested this hard ourselves, but no independent security firm has reviewed it. We\'ll say so here when that changes.'],
   ['Mood is a guess', 'It scores words and emoji. It can\'t hear sarcasm, so don\'t start a fight over it.']
@@ -120,14 +139,14 @@ function safety() {
       h('h1', { css: { 'max-width': '15ch' } }, 'We can\'t read your chats'), h('p', { class: 'lead' }, 'The app is built so there is nowhere for your texts to go. Here is what it does, and how to check each part yourself.'),
       h('div', { css: { 'margin-top': '44px' } }, h('div', { class: 'promise first' }, h('span', {}, 'What you get'), h('span', {}, 'How it works'), h('span', {}, 'How to check')),
         PROMISES.map(([a, b, c]) => h('div', { class: 'promise' }, h('h3', {}, a), h('p', {}, b), h('p', {}, c)))))),
-    h('section', { class: 'inkbg page' }, h('div', { class: 'wrap test' },
+    h('section', { class: 'pine page' }, h('div', { class: 'wrap test' },
       h('div', {}, h('h2', {}, 'Watch it fail to leak'), h('p', { class: 'lead' }, PREVIEW ? 'In the private version, this button makes the app try to break out 11 different ways. The browser stops each one and you see the result. It\'s switched off in this online preview.' : `This button makes the app try to get a fake message out ${LEAKS.length} different ways. Your browser should refuse every one.`), !PREVIEW && h('div', { class: 'row', css: { 'margin-top': '24px' } }, btn)),
       out)),
-    h('section', { class: 'white page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What each setting reads'), h('div', { class: 'scroll', css: { 'margin-top': '26px' } }, h('table', { class: 'cmp' },
+    h('section', { class: 'paper page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What each setting reads'), h('div', { class: 'scroll', css: { 'margin-top': '26px' } }, h('table', { class: 'cmp' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'From the chat you pick'), Object.values(MODES).map(m => h('th', { scope: 'col' }, m.name)))),
       h('tbody', {}, [['Who sent it and when', 'Yes', 'Yes', 'Yes'], ['Reactions, and whether there was a photo', 'Yes', 'Yes', 'Yes'], ['The words', 'Never opened', 'Read once, scored, dropped', 'Read once, scored, dropped'], ['Short quotes', 'No', 'No', 'A few, until you close the tab'], ['The photos themselves', 'No', 'No', 'No'], ['Any other chat', 'Names and counts', 'Names and counts', 'Names and counts']].map(r => h('tr', {}, h('th', { scope: 'row' }, r[0]), r.slice(1).map(x => h('td', {}, x))))))))),
-    h('section', { class: 'pink page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What we can\'t protect you from'), h('ul', { class: 'limits' }, LIMITS.map(([a, b]) => h('li', {}, h('h3', {}, a), h('p', {}, b)))),
-      h('div', { class: 'row', css: { 'margin-top': '20px' } }, h('button', { class: 'btn go', type: 'button', onclick: () => S.report ? go('book') : go('import') }, S.report ? 'Back to the yearbook' : 'Make yours'))))
+    h('section', { class: 'moss page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What we can\'t protect you from'), h('ul', { class: 'limits' }, LIMITS.map(([a, b]) => h('li', {}, h('h3', {}, a), h('p', {}, b)))),
+      h('div', { class: 'row', css: { 'margin-top': '20px' } }, h('button', { class: 'btn go', type: 'button', onclick: () => S.report ? go('book') : go('import') }, S.report ? 'Back to the guide' : 'Make yours'))))
   ];
 }
 

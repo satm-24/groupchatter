@@ -32,8 +32,16 @@ async function mode(m) {
   if (m === 'numbers') check(/words were never opened/.test(text), T + 'mood and slang are locked');
   await f.click('.cards th button >> text=Texts'); check(!log.errors.length && !log.asked.length, T + 'no errors, no outside requests ' + log.errors.concat(log.asked));
   await f.selectOption('[data-k=names]', 'hidden'); await p.waitForTimeout(200); const hid = await f.evaluate(() => document.getElementById('app').innerHTML); check(!/Priya|Theo|Bea /.test(hid), T + 'Names hidden removes every name');
-  await f.click('#end button.go'); await p.waitForTimeout(300);
-  const after = await f.evaluate(() => document.getElementById('app').innerText); check(/Everything is erased/.test(after) && !/Priya|Canary/.test(after) && p.workers().length === 0, T + 'Erase everything clears the page and shuts the reader');
+  // Leave a hover bubble with a name in it open, since that must go too.
+  await f.selectOption('[data-k=names]', 'names'); await p.waitForTimeout(200); await f.locator('.bell i').nth(30).hover(); const bubble = await f.locator('#tip').innerText();
+  await f.evaluate(() => document.querySelector('#end button.go').click()); await p.waitForTimeout(300);
+  // Apart from the "erased" note, the page has to match one that was never given a file, down to the last attribute.
+  const bare = fr => fr.evaluate(() => { const c = document.body.cloneNode(true); c.querySelectorAll('script, .note[role=status]').forEach(n => n.remove());
+    // Harmless differences: where the keyboard is, birds that only land once, and blank lines.
+    c.querySelectorAll('h1').forEach(n => n.removeAttribute('tabindex')); c.querySelectorAll('.land').forEach(n => n.removeAttribute('class')); return c.innerHTML.replace(/>\s+/g, '>').trim(); });
+  const said = await f.locator('.note[role=status]').innerText(), after = await bare(f), clean = await b.newPage({ viewport: { width: 1280, height: 860 } });
+  await clean.goto(file); await clean.waitForTimeout(300); const never = await bare(clean.frames()[1]); await clean.close();
+  check(bubble.length > 3 && never.length > 2000 && /Everything is erased/.test(said) && after === never && p.workers().length === 0, T + 'Erase everything leaves the page exactly like a brand new one and shuts the reader');
   await p.close();
 }
 async function wrongFile() {

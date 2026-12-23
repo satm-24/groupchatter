@@ -3,7 +3,7 @@ const PREVIEW = document.documentElement.hasAttribute('data-preview');
 const DAY = 864e5;
 const RANGES = [['30', '30 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All'], ['custom', 'Custom']];
 const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], first: null, last: null, files: null, since: 0,
-  range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, retake: {}, seat: null, who: null, sort: ['msgs', -1], guess: null, os: null });
+  range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, birds: null, seat: null, who: null, sort: ['msgs', -1], guess: null, os: null });
 let S = blank();
 let seq = 0;
 
@@ -17,7 +17,7 @@ function initials(name) {
 function nm(i) {
   const real = S.alias[i] || S.names[i] || '?';
   if (i === 0 || S.show === 'names') return real;
-  return S.show === 'initials' ? initials(real) : 'Student ' + letter(i - 1);
+  return S.show === 'initials' ? initials(real) : 'Bird ' + letter(i - 1);
 }
 function outsider(name, k) {
   const i = S.names.indexOf(name);
@@ -31,10 +31,26 @@ const roomName = (r, k) => {
   return list.slice(0, 3).join(', ') + (list.length > 3 ? ' and ' + (list.length - 3) + ' more' : '');
 };
 const theRoom = () => S.rooms.find(r => r.id === S.room);
-function portraitOf(i, o = {}) {
-  const name = S.names[i] || String(i);
-  return Portrait.draw(Portrait.hash(name + '|' + (S.retake[i] || 0)), { bg: Portrait.PAPERS[i % 5], ...o });
+/* Who is which bird. You get the bird of the first award you won, so it says something about you.
+ * It's settled when a chat opens and then stays put, so changing the dates doesn't swap everyone around. */
+function giveBirds() {
+  const won = S.names.map((_, i) => { const a = S.report.people[i].msgs ? wonBy(i)[0] : null; return a ? AWARDS[a.id].bird : null; });
+  // Everyone else gets a plain bird first, then one whose award nobody won.
+  const spare = [...Object.keys(PLAIN), ...AWARD_ORDER.filter(id => !award(id) || !award(id).rows).map(id => AWARDS[id].bird), ...AWARD_ORDER.map(id => AWARDS[id].bird)].filter((b, k, all) => !won.includes(b) && all.indexOf(b) === k);
+  S.birds = won.map(b => b || spare.shift());
 }
+function nextBird(i) {
+  const all = Object.keys(Birds.LIST); let k = all.indexOf(S.birds[i]);
+  do k = (k + 1) % all.length; while (S.birds.includes(all[k]));
+  S.birds[i] = all[k];
+}
+// Why this bird, but only when it's true for the dates on screen.
+function whyBird(i) {
+  const a = wonBy(i).find(x => AWARDS[x.id].bird === S.birds[i]);
+  return a ? AWARDS[a.id].why : PLAIN[S.birds[i]] || '';
+}
+const birdName = i => Birds.LIST[S.birds[i]].name;
+const birdOf = (i, attrs) => Birds.icon(S.birds[i], attrs);
 
 /* The engine is the sealed worker that reads files. The page can only send it a short
  * list of requests and gets tallies back. */
@@ -67,6 +83,7 @@ function heard(m) {
     if (m.seq !== seq) return;
     const entering = S.view !== 'book' || S.busy;
     S.report = m.report; S.busy = null; S.view = 'book';
+    if (!S.birds) giveBirds();
     if (!S.guess) S.guess = newBallot();
     if (entering) render('top'); else { paintBar(); paintBook(); }
   } else if (m.type === 'overlap') { S.overlap = m; if (S.view === 'book' && S.report && !S.busy) paintShared(); }
@@ -82,9 +99,9 @@ function bounds() {
   return [a.getTime(), end.getTime()];
 }
 function askReport() { const [from, to] = bounds(); S.from = from; S.to = to; Engine.send({ type: 'report', seq: ++seq, from, to }); }
-function pickRoom(id) { S.room = id; S.alias = {}; S.retake = {}; S.busy = 'Lining everyone up'; S.error = null; render('top'); Engine.send({ type: 'pick', room: id, since: S.since }); }
+function pickRoom(id) { S.room = id; S.alias = {}; S.birds = null; S.busy = 'Getting out the binoculars'; S.error = null; render('top'); Engine.send({ type: 'pick', room: id, since: S.since }); }
 function openSample(room) {
-  const { show, mode, range, from, to } = S; S = blank(); Object.assign(S, { show, mode, range, from, to }); S.demo = true; S.wantRoom = room === undefined ? 0 : room; S.busy = 'Lining everyone up';
+  const { show, mode, range, from, to } = S; S = blank(); Object.assign(S, { show, mode, range, from, to }); S.demo = true; S.wantRoom = room === undefined ? 0 : room; S.busy = 'Getting out the binoculars';
   render('top'); Engine.send({ type: 'demo', mode });
 }
 function openFiles() { S.demo = false; S.error = null; S.busy = 'Looking for your chats'; render('top'); Engine.send({ type: 'open', mode: S.mode, db: S.files.db, wal: S.files.wal, contacts: S.files.contacts }); }

@@ -63,7 +63,7 @@ const planted = port => { writeFileSync(join(tmp, 'planted.html'), html.replace(
 const openPage = () => run('open', `http://127.0.0.1:${plain.address().port}/`, async (p, port) => { const ran = await p.evaluate(pageTries, port); await p.evaluate(hints, port); return { ran }; });
 const lockedPage = () => run('locked', planted, async (p, port) => {
   let inWorker = {}; p.on('console', m => { if (m.text().startsWith('READER ')) inWorker = JSON.parse(m.text().slice(7)); });
-  const f = p.frames()[1]; await f.click('text=Open the sample yearbook'); await f.waitForSelector('#title');
+  const f = p.frames()[1]; await f.click('text=See the sample chat'); await f.waitForSelector('#title');
   const ran = await f.evaluate(pageTries, port); await f.evaluate(hints, port);
   const rtc = await f.evaluate(() => { const has = typeof RTCPeerConnection !== 'undefined'; let viaFrame = false; try { const i = document.createElement('iframe'); document.body.append(i); viaFrame = typeof i.contentWindow.RTCPeerConnection === 'function'; } catch (e) { viaFrame = false; } return { has, viaFrame }; });
   const stored = await f.evaluate(() => { const o = {}; for (const k of ['localStorage', 'sessionStorage', 'indexedDB']) { try { k === 'indexedDB' ? indexedDB.open('x') : window[k].setItem('a', 'b'); o[k] = 'open'; } catch (e) { o[k] = 'refused'; } } try { document.cookie = 'a=b'; o.cookie = document.cookie ? 'open' : 'refused'; } catch (e) { o.cookie = 'refused'; } return o; });

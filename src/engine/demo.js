@@ -1,4 +1,4 @@
-/* Made-up friends for the sample yearbook. The messages are generated here and then go
+/* Made-up friends for the sample guide. The messages are generated here and then go
  * through exactly the same reader, tallies and awards as a real chat would. */
 const PD_DEMO = (() => {
   function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

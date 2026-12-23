@@ -1,6 +1,6 @@
-/* The drawings inside the book. */
+/* The charts inside the guide. */
 
-// Seats around a table, ordered so people who answer each other sit together.
+// Spots around the pond, ordered so people who answer each other sit together.
 function seatOrder(ids, M) {
   const o = ids.slice(), n = o.length, at = i => o[(i + n) % n];
   const score = () => { let s = 0; for (let i = 0; i < n; i++) s += M[o[i]][at(i + 1)]; return s; };
@@ -16,10 +16,10 @@ function seatOrder(ids, M) {
   return o;
 }
 
-function lunchTable(ids, M, sel, onPick) {
-  // On a phone the table is drawn taller, so names stay readable.
-  const phone = innerWidth < 560, n = ids.length, W = phone ? 400 : 720, H = phone ? (n > 8 ? 620 : 500) : 600, cx = W / 2, cy = H / 2 - 8, big = n <= 8;
-  const w = phone ? (big ? 58 : 44) : big ? 74 : n <= 11 ? 60 : 50, hh = w * 142 / 120, rx = W / 2 - w / 2 - 14, ry = H / 2 - hh / 2 - 26;
+function pondMap(ids, M, sel, onPick) {
+  // On a phone the pond is drawn taller, so names stay readable.
+  const phone = innerWidth < 560, n = ids.length, W = phone ? 400 : 720, H = phone ? (n > 8 ? 640 : 500) : 600, cx = W / 2, cy = H / 2 - 10, big = n <= 8;
+  const r = phone ? (big ? 33 : 26) : big ? 47 : n <= 11 ? 39 : 33, rx = W / 2 - r - 16, ry = H / 2 - r - 28;
   const order = seatOrder(ids, M), seat = {};
   order.forEach((id, k) => { const a = -Math.PI / 2 + k / n * 2 * Math.PI; seat[id] = [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
   let max = 1; for (const a of ids) for (const b of ids) if (a !== b) max = Math.max(max, M[a][b]);
@@ -27,43 +27,50 @@ function lunchTable(ids, M, sel, onPick) {
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
     const a = order[i], b = order[j], v = M[a][b]; if (!v) continue;
     const on = sel === a || sel === b;
-    lines.push({ on, el: s('path', { d: `M${seat[a]}Q${cx} ${cy} ${seat[b]}`, fill: 'none', stroke: on ? RED : INK, 'stroke-width': (1 + 13 * v / max).toFixed(1), 'stroke-linecap': 'round', opacity: sel === null ? (.16 + .6 * v / max).toFixed(2) : on ? 1 : .1 }) });
+    lines.push({ on, v, el: s('path', { d: `M${seat[a]}Q${cx} ${cy} ${seat[b]}`, fill: 'none', stroke: on ? RED : INK, 'stroke-width': (1 + 13 * v / max).toFixed(1), 'stroke-linecap': 'round', opacity: sel === null ? (.14 + .5 * v / max).toFixed(2) : on ? 1 : .1 }) });
   }
-  lines.sort((a, b) => a.on - b.on);
-  return s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'map', role: 'group', 'aria-label': 'Lunch table seating map' },
-    s('ellipse', { cx, cy, rx: rx * .74, ry: ry * .7, fill: WHITE, stroke: INK, 'stroke-width': 3 }), lines.map(l => l.el),
+  lines.sort((a, b) => a.on - b.on || a.v - b.v);
+  // A big flock would be a solid knot of lines, so only the strongest show until someone is tapped.
+  if (n > 8 && sel === null) lines.splice(0, lines.length - n * 2);
+  const X = f => (cx + f * rx).toFixed(1), Y = f => (cy + f * ry).toFixed(1);
+  return s('svg', { viewBox: `0 0 ${W} ${H}`, class: 'map', role: 'group', 'aria-label': 'Map of who answers who, drawn around a pond' },
+    s('path', { d: `M${X(-.8)} ${Y(.06)}C${X(-.8)} ${Y(-.4)} ${X(-.4)} ${Y(-.62)} ${X(0)} ${Y(-.62)}S${X(.82)} ${Y(-.44)} ${X(.82)} ${Y(0)}S${X(.44)} ${Y(.68)} ${X(.04)} ${Y(.68)}S${X(-.8)} ${Y(.5)} ${X(-.8)} ${Y(.06)}Z`, fill: SKY }),
+    lines.map(l => l.el),
     order.map(id => {
-      const [x, y] = seat[id], face = portraitOf(id, { attrs: { x: x - w / 2, y: y - hh / 2, width: w, height: hh } });
-      const g = s('g', { role: 'button', tabindex: 0, 'aria-pressed': sel === id ? 'true' : 'false', 'aria-label': nm(id), 'data-k': 'seat' + id }, face,
-        s('rect', { x: x - w / 2, y: y - hh / 2, width: w, height: hh, fill: 'none', stroke: sel === id ? RED : INK, 'stroke-width': sel === id ? 6 : 2.5 }),
-        s('text', { x, y: y + hh / 2 + 20, class: 'halo', 'font-size': phone ? (big ? 17 : 15) : big ? 19 : 16 }, short(nm(id), big && !phone ? 13 : 9)));
-      g.addEventListener('click', () => onPick(sel === id ? null : id));
-      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(sel === id ? null : id); } });
+      const [x, y] = seat[id], on = sel === id, w = r * 1.42;
+      const g = s('g', { role: 'button', tabindex: 0, 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${nm(id)}, the ${birdName(id)}`, 'data-k': 'seat' + id },
+        s('circle', { cx: x, cy: y, r, class: 'spot', fill: on ? OCHRE : PAPER, stroke: INK, 'stroke-width': 2.5 }), birdOf(id, { x: x - w / 2, y: y - w / 2, width: w, height: w }),
+        s('text', { x, y: y + r + 21, 'font-size': phone ? (big ? 18 : 16) : big ? 20 : 17 }, short(nm(id), big && !phone ? 13 : 9)));
+      g.addEventListener('click', () => onPick(on ? null : id));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(on ? null : id); } });
       return g;
     }));
 }
 
-// Two people don't need a table. They get a seesaw: whoever texts more sits lower.
-function seesaw(a, b, shareA) {
-  const tilt = Math.max(-15, Math.min(15, (.5 - shareA) * 70)), r = tilt * Math.PI / 180, L = 235, cx = 360, cy = 330;
-  const end = k => [cx + k * L * Math.cos(r), cy + k * L * Math.sin(r)];
-  const sit = (id, k) => { const [x, y] = end(k), w = 128, hh = w * 142 / 120; return [portraitOf(id, { attrs: { x: x - w / 2, y: y - hh - 8, width: w, height: hh } }), s('rect', { x: x - w / 2, y: y - hh - 8, width: w, height: hh, fill: 'none', stroke: INK, 'stroke-width': 3 }), s('text', { x, y: y + (innerWidth < 560 ? 46 : 34), 'font-size': innerWidth < 560 ? 34 : 21 }, short(nm(id), 16))]; };
-  const [x1, y1] = end(-1.18), [x2, y2] = end(1.18);
-  return s('svg', { viewBox: '0 0 720 500', class: 'map', role: 'img', 'aria-label': `${nm(a)} sent ${pct(shareA)} of the texts, ${nm(b)} sent ${pct(1 - shareA)}` },
-    s('path', { d: `M${cx} ${cy}L${cx - 58} 448H${cx + 58}Z`, fill: RED, stroke: INK, 'stroke-width': 3, 'stroke-linejoin': 'round' }),
-    s('path', { d: `M${x1} ${y1}L${x2} ${y2}`, stroke: INK, 'stroke-width': 13, 'stroke-linecap': 'round' }), sit(a, -1), sit(b, 1));
+// Two people don't need a map. They share a branch, and whoever texts more weighs it down.
+function branch(a, b, shareA) {
+  const tilt = Math.max(-13, Math.min(13, (.5 - shareA) * 70)), t = tilt * Math.PI / 180, cx = 360, cy = 330, phone = innerWidth < 560;
+  const at = k => [cx + k * 225 * Math.cos(t), cy + k * 225 * Math.sin(t)];
+  const sit = (id, k) => {
+    const [x, y] = at(k), B = Birds.LIST[S.birds[id]], low = B.box[1] + B.box[3], z = Math.min(200 / B.box[3], 190 / B.box[2]), foot = B.post ? low : 0;
+    return [s('g', { transform: `translate(${(x - (B.box[0] + B.box[2] / 2) * z).toFixed(1)} ${(y - 7 - foot * z).toFixed(1)}) scale(${z.toFixed(2)})` }, B.post && Birds.post(B.box[1] - 6, low), Birds.shapes(S.birds[id])),
+      s('text', { x, y: y + (phone ? 54 : 44), 'font-size': phone ? 34 : 23 }, short(nm(id), 16))];
+  };
+  return s('svg', { viewBox: '0 0 720 480', class: 'map', role: 'img', 'aria-label': `${nm(a)} sent ${pct(shareA)} of the texts, ${nm(b)} sent ${pct(1 - shareA)}` },
+    s('path', { d: `M${cx - 17} ${cy + 2}H${cx + 17}L${cx + 24} 480H${cx - 24}Z`, fill: '#5B4030' }),
+    s('path', { d: `M${at(-1.5)}L${at(1.5)}`, stroke: '#5B4030', 'stroke-width': 15, 'stroke-linecap': 'round' }), sit(a, -1), sit(b, 1));
 }
 
 function moodBars(people) {
   const max = Math.max(.02, ...people.map(p => Math.max(p.pos, p.neg)));
-  const row = (label, face, neg, pos, cls) => h('li', { class: cls }, face, h('b', {}, label), h('div', { class: 'duo' }, neg, pos));
+  const row = (label, bird, neg, pos, cls) => h('li', { class: cls }, bird, h('b', {}, label), h('div', { class: 'duo' }, neg, pos));
   const side = (v, n, cls, word) => hint(h('span', { class: cls }, h('i', { css: { width: (v / max * 76).toFixed(1) + '%' } }), pct(v)), () => [plural(n, word + ' text'), pct(v, 1) + ' of everything they sent']);
   return h('ul', { class: 'mood' },
-    row('', h('span'), h('span', { class: 'neg' }, 'Grumpy'), h('span', { class: 'pos' }, 'Happy'), 'duohead'),
-    people.map(p => row(nm(p.i), portraitOf(p.i), side(p.neg, p.negN, 'neg', 'grumpy'), side(p.pos, p.posN, 'pos', 'happy'))));
+    row('', h('span'), h('span', { class: 'neg' }, 'Squawks (grumpy)'), h('span', { class: 'pos' }, 'Songs (happy)'), 'duohead'),
+    people.map(p => row(nm(p.i), birdOf(p.i), side(p.neg, p.negN, 'neg', 'grumpy'), side(p.pos, p.posN, 'pos', 'happy'))));
 }
 
-// Texts per week (or month, for long histories), with one person picked out in red.
+// Texts per week (or month, for long histories), with one person picked out in yellow.
 function timeline(weeks, sel) {
   let bins = weeks, unit = 'Week of ';
   if (weeks.length > 110) {
@@ -96,7 +103,5 @@ function bellSchedule(people) {
 
 function standings(rows, A) {
   const vals = rows.map(r => r.score === null ? 0 : r.score), max = Math.max(...vals.map(Math.abs)) || 1;
-  return h('div', {}, h('p', { class: 'small' }, A.unit), h('ul', { class: 'bars' }, rows.slice(0, 6).map((r, i) => h('li', { class: i ? '' : 'on' }, h('span', { class: 'n' }, nm(r.who)), h('span', { class: 'bar', css: { width: Math.max(1, Math.max(0, vals[i]) / max * 100).toFixed(1) + '%' } }), h('span', { class: 'v' }, r.score === null ? 'n/a' : A.v(r))))));
+  return h('div', { class: 'standings' }, h('p', {}, A.unit), h('ul', { class: 'bars' }, rows.slice(0, 6).map((r, i) => h('li', { class: i ? '' : 'on' }, h('span', { class: 'n' }, nm(r.who)), h('span', { class: 'bar', css: { width: Math.max(1, Math.max(0, vals[i]) / max * 100).toFixed(1) + '%' } }), h('span', { class: 'v' }, r.score === null ? 'n/a' : A.v(r))))));
 }
-
-const starburst = () => { let d = ''; for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, r = i % 2 ? 50 : 59; d += (i ? 'L' : 'M') + (60 + r * Math.cos(a)).toFixed(1) + ' ' + (60 + r * Math.sin(a)).toFixed(1); } return s('svg', { viewBox: '0 0 120 120', 'aria-hidden': 'true' }, s('path', { d: d + 'Z', fill: RED })); };

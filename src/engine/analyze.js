@@ -1,4 +1,4 @@
-/* Turns messages into tallies, then tallies into a yearbook.
+/* Turns messages into tallies, then tallies into a field guide.
  *
  * Words are read once, scored, and dropped. What stays in memory per message is a time,
  * a sender, and a few small numbers. */

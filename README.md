@@ -1,13 +1,13 @@
 # Picture Day
 
-Turns an iMessage group chat into a yearbook. Superlatives, moods, a lunch table map, and report cards for people who want the numbers. "Picture Day" is a working name.
+A field guide to your iMessage group chat. Everyone turns into a bird based on how they text, with superlatives, moods, a map of who flocks together, and field notes for people who want the numbers. "Picture Day" is a working name.
 
 Your chats stay on your computer. See [SECURITY.md](SECURITY.md) for how, and how to check.
 
 ## Use it
 
 1. Open `dist/picture-day.html` in a current browser. It works with the wifi off.
-2. Click **Open the sample yearbook** to look around, or **Make yours** and follow the steps for Mac or Windows.
+2. Click **See the sample chat** to look around, or **Make yours** and follow the steps for Mac or Windows.
 3. When you're done, hit **Erase everything**, then delete the copy of `chat.db` you made.
 
 `dist/preview.html` is the same app with made-up chats only and no way to add a file. Use it to show people.
@@ -61,4 +61,4 @@ One extra check reads five real Apple-format samples. They belong to [imessage-e
 
 If you host it, use the headers in `dist/_headers`. Put it on its own address with nothing else there.
 
-The three fonts are free to use under the Open Font License. See `src/fonts/LICENSES.txt`.
+The two fonts, Vollkorn and Alegreya Sans, are free to use under the Open Font License. See `src/fonts/LICENSES.txt`.
