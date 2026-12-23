@@ -1,4 +1,4 @@
-# How Picture Day keeps chats private
+# How GroupChatter keeps chats private
 
 **Short version:** the app has nowhere to send your chats. There is no server, no account and no tracking, and the browser is told to refuse every internet request the page makes.
 
@@ -29,7 +29,7 @@ Receipts blanks out phone numbers, emails and links, and skips texts about illne
 
 ## What we tested
 
-- **Leak test.** 32 ways to send data out, tried from inside the running app with a listener waiting. On an ordinary page 29 of the 32 arrived. From Picture Day, none did. Ten more tries from inside the sealed reader and four ways of moving the page elsewhere also failed.
+- **Leak test.** 32 ways to send data out, tried from inside the running app with a listener waiting. On an ordinary page 29 of the 32 arrived. From GroupChatter, none did. Ten more tries from inside the sealed reader and four ways of moving the page elsewhere also failed.
 - **Import test.** A fake Messages file with marker text in every message, run in all three settings. In the first two, no message text appeared anywhere on the page.
 
 Both ran in Chromium only.

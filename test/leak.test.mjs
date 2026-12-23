@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const root = join(dirname(fileURLToPath(import.meta.url)), '..'), tmp = mkdtempSync(join(tmpdir(), 'pd-leak-'));
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), tmp = mkdtempSync(join(tmpdir(), 'gc-leak-'));
 
 // One listener per browser, so the runs can go side by side.
 async function listener() {
@@ -55,9 +55,9 @@ async function run(name, url, act) {
 }
 
 const plain = createServer((q, r) => { r.setHeader('Content-Type', 'text/html'); r.end('<!DOCTYPE html><body>open page</body>'); }); await new Promise(ok => plain.listen(0, '127.0.0.1', ok));
-const app = 'file://' + join(root, 'dist/picture-day.html');
+const app = 'file://' + join(root, 'dist/groupchatter.html');
 // The reader removes eval from itself, so the test can't reach in from outside. A copy of the app gets the tries planted inside the reader.
-const mark = '/* The sealed room.', html = readFileSync(join(root, 'dist/picture-day.html'), 'utf8'); if (html.split(mark).length !== 2) throw new Error('reader not found');
+const mark = '/* The sealed room.', html = readFileSync(join(root, 'dist/groupchatter.html'), 'utf8'); if (html.split(mark).length !== 2) throw new Error('reader not found');
 const planted = port => { writeFileSync(join(tmp, 'planted.html'), html.replace(mark, () => `self.addEventListener('message', async () => console.log('READER ' + JSON.stringify(await (${workerTries})(${port}))), { once: true });\n${mark}`)); return 'file://' + join(tmp, 'planted.html'); };
 
 const openPage = () => run('open', `http://127.0.0.1:${plain.address().port}/`, async (p, port) => { const ran = await p.evaluate(pageTries, port); await p.evaluate(hints, port); return { ran }; });
@@ -77,7 +77,7 @@ const [open, [locked, moved]] = await Promise.all([openPage(), lockedPage().then
 let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok ' : '  FAIL', t); if (!ok) bad++; };
 console.log(`Unprotected page: ${open.got.length} of ${open.ran.length} tries reached the listener. Not caught: ${open.ran.filter(t => !open.got.includes(t)).join(', ') || 'none'}`);
 check(open.got.length >= open.ran.length - 3, 'the listener works, so a clean result below means something');
-console.log(`Picture Day: ${locked.got.length} of ${locked.ran.length} tries reached the listener`);
+console.log(`GroupChatter: ${locked.got.length} of ${locked.ran.length} tries reached the listener`);
 check(!locked.got.length && locked.ran.length === open.ran.length, 'nothing arrived ' + locked.got.join(', '));
 check(!locked.sockets && !locked.looked.length, 'the browser never opened a connection or looked up an address ' + locked.looked.join(', '));
 check(Object.keys(locked.inWorker).length === 10 && Object.values(locked.inWorker).every(v => v === 'refused'), 'all 10 exits from the sealed reader are refused ' + Object.entries(locked.inWorker).filter(x => x[1] !== 'refused').map(x => x[0]));

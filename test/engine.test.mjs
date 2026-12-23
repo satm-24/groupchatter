@@ -23,7 +23,7 @@ function boot() {
 }
 let pass = 0; const ok = (name, f) => Promise.resolve().then(f).then(() => { pass++; console.log('  ok  ' + name); }, e => { console.log('FAIL  ' + name + '\n' + e.stack); process.exitCode = 1; });
 
-const dir = mkdtempSync(join(tmpdir(), 'pd-'));
+const dir = mkdtempSync(join(tmpdir(), 'gc-'));
 const truth = execFileSync('python3', [join(root, 'test/make_fixture.py'), dir, '6000']).toString();
 const counts = JSON.parse(/\{.*\}/.exec(truth)[0].replace(/(\d+):/g, '"$1":'));
 const open = async (w, mode, wal = true) => w.call({ type: 'open', mode, db: w.fileOf(join(dir, 'chat.db')), wal: wal ? w.fileOf(join(dir, 'chat.db-wal')) : null, contacts: w.fileOf(join(dir, 'contacts.vcf')) });

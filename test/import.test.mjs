@@ -1,10 +1,10 @@
 // Loads a fake Messages database into the real app, once per privacy setting, and checks what shows up on the page.
-//   python3 test/make_fixture.py /tmp/pd-fixture && node build.mjs && node test/import.test.mjs /tmp/pd-fixture
+//   python3 test/make_fixture.py /tmp/gc-fixture && node build.mjs && node test/import.test.mjs /tmp/gc-fixture
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const root = join(dirname(fileURLToPath(import.meta.url)), '..'), fx = process.argv[2], file = 'file://' + join(root, 'dist/picture-day.html');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), fx = process.argv[2], file = 'file://' + join(root, 'dist/groupchatter.html');
 let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok ' : '  FAIL', t); if (!ok) bad++; };
 const b = await chromium.launch();
 async function fresh() {

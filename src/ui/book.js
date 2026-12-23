@@ -259,7 +259,7 @@ async function sharePage() {
     g.drawImage(await svgImage(Birds.perched(S.birds[who]), 360, 371), x, y);
     line(nm(who), x + 180, y + 412, 330, 40, z => `700 ${z}px ${TEXT}`); line(birdName(who), x + 180, y + 449, 330, 28, z => `italic 500 ${z}px ${SHOW}`); line(plainTitle(pick[k]), x + 180, y + 486, 330, 29, z => `400 ${z}px ${TEXT}`);
   }
-  line('Made with Picture Day. No texts left the computer.', W / 2, H - 34, W - 120, 25, z => `400 ${z}px ${TEXT}`);
+  line('Made with GroupChatter. No texts left the computer.', W / 2, H - 34, W - 120, 25, z => `400 ${z}px ${TEXT}`);
   return c;
 }
 async function shareDialog() {

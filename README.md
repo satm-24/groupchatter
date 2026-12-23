@@ -1,12 +1,12 @@
-# Picture Day
+# GroupChatter
 
-A field guide to your iMessage group chat. Everyone turns into a bird based on how they text, with superlatives, moods, a map of who flocks together, and field notes for people who want the numbers. "Picture Day" is a working name.
+A field guide to your iMessage group chat. Everyone turns into a bird based on how they text, with superlatives, moods, a map of who flocks together, and field notes for people who want the numbers.
 
 Your chats stay on your computer. See [SECURITY.md](SECURITY.md) for how, and how to check.
 
 ## Use it
 
-1. Open `dist/picture-day.html` in a current browser. It works with the wifi off.
+1. Open `dist/groupchatter.html` in a current browser. It works with the wifi off.
 2. Click **See the sample chat** to look around, or **Make yours** and follow the steps for Mac or Windows.
 3. When you're done, hit **Erase everything**, then delete the copy of `chat.db` you made.
 
@@ -46,7 +46,7 @@ node test/leak.test.mjs
 ```
 
 ```bash
-python3 test/make_fixture.py /tmp/pd-fixture && node test/import.test.mjs /tmp/pd-fixture
+python3 test/make_fixture.py /tmp/gc-fixture && node test/import.test.mjs /tmp/gc-fixture
 ```
 
 The fake database needs an empty folder. It won't touch one that already has your files in it.

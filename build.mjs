@@ -1,6 +1,6 @@
 // Puts the app together. No packages, no downloads: it only joins files in this folder.
 //   node build.mjs
-// dist/picture-day.html  the real app, one file, works offline
+// dist/groupchatter.html  the real app, one file, works offline
 // dist/preview.html      sample chats only, for showing people
 // dist/_headers          security headers for hosting the real app
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -19,7 +19,7 @@ const css = [font('Vollkorn', 'vollkorn.woff2', 'font-weight:700 800;'), font('V
 // Browsers can't block peer-to-peer connections through page rules, so the page deletes the feature before anything else runs.
 const boot = `'use strict';
 for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebTransport']) { try { delete window[k]; Object.defineProperty(window, k, { value: undefined }); } catch (e) { /* not there */ } }
-const TT = window.trustedTypes ? trustedTypes.createPolicy('picture-day', { createScriptURL: u => { if (!u.startsWith('blob:')) throw new TypeError('no'); return u; } }) : null;
+const TT = window.trustedTypes ? trustedTypes.createPolicy('groupchatter', { createScriptURL: u => { if (!u.startsWith('blob:')) throw new TypeError('no'); return u; } }) : null;
 `;
 const ui = `(() => {\n${boot}${['dom', 'birds', 'copy', 'charts', 'state', 'pages', 'book', 'main'].map(f => read(`src/ui/${f}.js`)).join('\n')}\n})();`;
 for (const [n, t] of [['engine', engine], ['ui', ui]]) if (/<\/script|<!--/i.test(t)) throw new Error(n + ' contains text that would end the script early');
@@ -31,23 +31,23 @@ const shellJs = `'use strict';
 (() => {
   // The app runs inside a locked frame: no saved data, no pop-ups, no way to move this page elsewhere.
   const html = document.getElementById('app-source').textContent.replaceAll('<\\\\/script', '</' + 'script');
-  const safe = window.trustedTypes ? trustedTypes.createPolicy('picture-day', { createHTML: t => t }) : null;
+  const safe = window.trustedTypes ? trustedTypes.createPolicy('groupchatter', { createHTML: t => t }) : null;
   const f = document.createElement('iframe');
-  f.setAttribute('sandbox', 'allow-scripts allow-downloads'); f.setAttribute('allow', 'clipboard-write'); f.title = 'Picture Day';
+  f.setAttribute('sandbox', 'allow-scripts allow-downloads'); f.setAttribute('allow', 'clipboard-write'); f.title = 'GroupChatter';
   f.srcdoc = safe ? safe.createHTML(html) : html;
   document.body.append(f);
 })();`;
 const rules = (header) => [
   "default-src 'none'", `script-src ${sha(shellJs)} ${sha(ui)}`, `style-src ${sha(shellCss)} ${sha(css)}`, "connect-src 'none'", 'worker-src blob:', 'img-src data: blob:', 'font-src data:', "media-src 'none'", "object-src 'none'",
-  "frame-src 'none'", "form-action 'none'", "base-uri 'none'", "require-trusted-types-for 'script'", 'trusted-types picture-day', ...(header ? ["frame-ancestors 'none'"] : [])].join('; ');
+  "frame-src 'none'", "form-action 'none'", "base-uri 'none'", "require-trusted-types-for 'script'", 'trusted-types groupchatter', ...(header ? ["frame-ancestors 'none'"] : [])].join('; ');
 const shell = fill(read('src/shell.html'), { CSP: rules(false), SHELL_CSS: shellCss, SHELL_JS: shellJs, APP: app.replaceAll('</script', '<\\/script') });
 
 // The preview: no importer, no file reading, sample chats only.
-const about = 'Picture Day: a field guide to a sample group chat. Every friend is a bird, with superlatives, moods, who flocks together and all the numbers. Working mock-up with sample data only.';
+const about = 'GroupChatter: a field guide to a sample group chat. Every friend is a bird, with superlatives, moods, who flocks together and all the numbers. Working mock-up with sample data only.';
 const preview = fill(read('src/app.html'), { ATTR: ' data-preview', HEAD: `<meta name="claude:search" content="${about}">\n`, CSS: css, ENGINE: `<script>const PD_HOST = {};\n${engine}</script>`, UI: ui });
 
 mkdirSync(join(root, 'dist'), { recursive: true });
-writeFileSync(join(root, 'dist/picture-day.html'), shell);
+writeFileSync(join(root, 'dist/groupchatter.html'), shell);
 writeFileSync(join(root, 'dist/preview.html'), preview);
 writeFileSync(join(root, 'dist/_headers'), `/*
   Content-Security-Policy: ${rules(true)}
@@ -59,5 +59,5 @@ writeFileSync(join(root, 'dist/_headers'), `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()
   Cache-Control: no-cache
 `);
-console.log('picture-day.html', (shell.length / 1024).toFixed(0) + ' KB', ' preview.html', (preview.length / 1024).toFixed(0) + ' KB');
+console.log('groupchatter.html', (shell.length / 1024).toFixed(0) + ' KB', ' preview.html', (preview.length / 1024).toFixed(0) + ' KB');
 console.log('fingerprint', createHash('sha256').update(shell).digest('hex'));
