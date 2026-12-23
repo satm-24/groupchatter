@@ -1,0 +1,56 @@
+# How Picture Day keeps chats private
+
+**Short version:** the app has nowhere to send your chats. There is no server, no account and no tracking, and the browser is told to refuse every internet request the page makes.
+
+No outside firm has audited this. Everything below is our own work and our own testing.
+
+## What protects you
+
+| Risk | What we did | How to check |
+|---|---|---|
+| Chats get uploaded | The page carries a rule the browser enforces: no internet requests of any kind. It also runs in a locked frame that can't open tabs or move the page. | Turn off wifi and use it. Or press "Try to leak something" on the privacy page. |
+| Someone slips in bad code | Only our two scripts can run, checked by fingerprint. A contact named `<img onerror=...>` shows up as plain text. | `test/import.test.mjs` loads that exact name. |
+| A code package goes rogue | There are none. We wrote the file reader too. | Search the file for `http`. You'll find two: a label every drawing needs, and the fake address the leak test aims at. |
+| Texts leak from the reader to the page | One sealed part of the app opens the file. Its results pass a gate that allows only numbers, names, and slang from our own list. Anything else stops the whole result. | `src/engine/worker.js`, about 100 lines. |
+| It reads more than you wanted | You pick one of three settings, a start date, and one chat. Words in other chats are never opened. | See the table below. |
+| Data left behind | No cookies or browser storage; the frame blocks both. Erase button, plus a 30 minute idle wipe once your chats are loaded. | Close the tab, open it again, it's blank. |
+| A broken or hostile file | The reader has size and depth limits and stops when something looks wrong. It can't write to your file. | `test/engine.test.mjs` |
+| Copying to a spreadsheet | Names that could run as a formula are made harmless first. | `cell` in `src/ui/book.js` |
+
+## The three settings
+
+| | Just the numbers | The gist (default) | Receipts |
+|---|---|---|---|
+| Who, when, reactions | Yes | Yes | Yes |
+| The words | Never opened | Read once, scored, dropped | Read once, scored, dropped |
+| Quotes | No | No | A few short ones, until you close the tab |
+
+Receipts blanks out phone numbers, emails and links, and skips texts about illness, loss or a crisis. That filter is a word list, so it can miss something. Names can be shown as initials or hidden in any setting.
+
+## What we tested
+
+- **Leak test.** 32 ways to send data out, tried from inside the running app with a listener waiting. On an ordinary page 29 of the 32 arrived. From Picture Day, none did. Ten more tries from inside the sealed reader and four ways of moving the page elsewhere also failed.
+- **Import test.** A fake Messages file with marker text in every message, run in all three settings. In the first two, no message text appeared anywhere on the page.
+
+Both ran in Chromium only.
+
+## What this can't protect you from
+
+- **A computer that already has malware.** It can read your Messages file with or without us.
+- **Browser extensions.** Some can see every page you open. Use a private window.
+- **The copy you made.** `chat.db` on your Desktop is your whole text history. Delete it and empty the Trash. The same goes for an unencrypted iPhone backup.
+- **Screenshots and shared pages.** Hide names first.
+- **A fake version of this app.** Only open a copy you got from someone you trust. `node build.mjs` prints a fingerprint you can compare.
+
+## Known gaps
+
+- Browsers have no page rule that covers direct browser-to-browser calls (WebRTC), so the app removes that feature when it starts instead. The test confirms it's gone.
+- "Address hints" (preconnect and dns-prefetch) can let a page look up a web address even with these rules on. Hostile code would have to be running first, which the fingerprint check is there to stop. Our test browser ignored these hints even on an ordinary page, so we couldn't confirm either way.
+- Memory is cleared by shutting the reader down. We can't prove the computer has overwritten every trace.
+
+## Before a public launch
+
+1. Get an outside security review.
+2. Test Safari and Firefox.
+3. Publish the code and the fingerprint of each version.
+4. Host it on its own address with the headers in `dist/_headers`, and no analytics.

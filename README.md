@@ -1,1 +1,64 @@
-# picture-day
+# Picture Day
+
+Turns an iMessage group chat into a yearbook. Superlatives, moods, a lunch table map, and report cards for people who want the numbers. "Picture Day" is a working name.
+
+Your chats stay on your computer. See [SECURITY.md](SECURITY.md) for how, and how to check.
+
+## Use it
+
+1. Open `dist/picture-day.html` in a current browser. It works with the wifi off.
+2. Click **Open the sample yearbook** to look around, or **Make yours** and follow the steps for Mac or Windows.
+3. When you're done, hit **Erase everything**, then delete the copy of `chat.db` you made.
+
+`dist/preview.html` is the same app with made-up chats only and no way to add a file. Use it to show people.
+
+## What you need
+
+| You have | Can you do it? |
+|---|---|
+| A Mac that gets your texts | Yes. Copy one file, `chat.db`. |
+| A Windows PC and an iPhone | Yes. Make an unencrypted backup, then pick one file from it. Delete the backup after. |
+| Only an iPhone | No. The file is on the phone, but Apple doesn't let any app open it. |
+
+## Limits
+
+- 15 people per chat at most.
+- Mood is a word and emoji score, not a mind reader. It misses sarcasm.
+- English only for now.
+- Checked in Chromium only. Safari and Firefox still need a pass before you share it widely.
+
+## Change it
+
+No packages to install. Edit files in `src/`, then:
+
+```bash
+node build.mjs
+```
+
+Run the checks. The last two need Playwright with Chromium.
+
+```bash
+node test/engine.test.mjs
+```
+
+```bash
+node test/leak.test.mjs
+```
+
+```bash
+python3 test/make_fixture.py /tmp/pd-fixture && node test/import.test.mjs /tmp/pd-fixture
+```
+
+The fake database needs an empty folder. It won't touch one that already has your files in it.
+
+One extra check reads five real Apple-format samples. They belong to [imessage-exporter](https://github.com/ReagentX/imessage-exporter), which has its own licence, so they aren't included. To run it, copy that project's `imessage-database/test_data/typedstream` samples into `test/typedstream`.
+
+| Where | What |
+|---|---|
+| `src/engine/` | Reads the file and does the counting. The only place that ever sees a text. |
+| `src/ui/` | Everything you look at. Names and words for the awards are in `copy.js`. |
+| `src/engine/lexicon.js` | The slang list, about 130 terms. Add to it when it gets old, which will be soon. |
+
+If you host it, use the headers in `dist/_headers`. Put it on its own address with nothing else there.
+
+The three fonts are free to use under the Open Font License. See `src/fonts/LICENSES.txt`.

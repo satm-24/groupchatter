@@ -1,0 +1,44 @@
+// Loads a fake Messages database into the real app, once per privacy setting, and checks what shows up on the page.
+//   python3 test/make_fixture.py /tmp/pd-fixture && node build.mjs && node test/import.test.mjs /tmp/pd-fixture
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = join(dirname(fileURLToPath(import.meta.url)), '..'), fx = process.argv[2], file = 'file://' + join(root, 'dist/picture-day.html');
+let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok ' : '  FAIL', t); if (!ok) bad++; };
+const b = await chromium.launch();
+async function fresh() {
+  const p = await b.newPage({ viewport: { width: 1280, height: 860 } }), log = { errors: [], asked: [], alerts: 0 };
+  p.on('pageerror', e => log.errors.push(e.message)); p.on('dialog', d => { log.alerts++; d.dismiss(); });
+  p.on('request', r => { if (!/^(file|data|blob|about):/.test(r.url())) log.asked.push(r.url()); });
+  await p.goto(file); const f = p.frames()[1]; await f.click('text=Make yours'); return { p, f, log };
+}
+async function mode(m) {
+  const { p, f, log } = await fresh(), T = `[${m}] `;
+  await f.click(`label.mode:has([value=${m}])`);
+  await f.setInputFiles('#file', ['chat.db', 'chat.db-wal', 'contacts.vcf'].map(x => join(fx, x)));
+  await f.click('text=Find my chats'); await f.waitForSelector('#chats');
+  const list = await f.locator('#chats').innerText();
+  check(list.includes('Canary Club') && !/CANARY\d/.test(list), T + 'chat list shows titles and no texts');
+  check(await f.locator('#chats button', { hasText: 'Huge Group' }).isDisabled(), T + 'a group of more than 15 is switched off');
+  await f.locator('#chats button', { hasText: 'Canary Club' }).click(); await f.waitForSelector('#title', { timeout: 20000 }); await p.waitForTimeout(500);
+  await f.click('text=Just show me who won');
+  // Everything on the page, attributes included, with every award opened in turn.
+  let all = ''; for (const w of await f.locator('.wall button').all()) { await w.click(); all += await f.evaluate(() => document.documentElement.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '')); }
+  const text = await f.locator('#book').innerText();
+  check(all.includes('Bea &lt;img src=x onerror=alert(1)&gt;') && !log.alerts && !(await f.locator('img').count()), T + 'a booby-trapped contact name is shown as plain text');
+  const priv = ['555 0199', '5550199', 'secret.person', 'Mission Street', 'grandpa', 'CANARYLONG'].filter(x => all.includes(x)); check(!priv.length, T + 'no phone number, email, address or heavy topic on the page ' + priv);
+  if (m === 'receipts') check(/<blockquote/.test(all), T + 'quotes appear'); else check(!/CANARY\d|for tacos|like to come for supper\?|just got home/.test(all) && !/<blockquote/.test(all), T + 'not one text appears anywhere');
+  if (m === 'numbers') check(/words were never opened/.test(text), T + 'mood and slang are locked');
+  await f.click('.cards th button >> text=Texts'); check(!log.errors.length && !log.asked.length, T + 'no errors, no outside requests ' + log.errors.concat(log.asked));
+  await f.selectOption('[data-k=names]', 'hidden'); await p.waitForTimeout(200); const hid = await f.evaluate(() => document.getElementById('app').innerHTML); check(!/Priya|Theo|Bea /.test(hid), T + 'Names hidden removes every name');
+  await f.click('#end button.go'); await p.waitForTimeout(300);
+  const after = await f.evaluate(() => document.getElementById('app').innerText); check(/Everything is erased/.test(after) && !/Priya|Canary/.test(after) && p.workers().length === 0, T + 'Erase everything clears the page and shuts the reader');
+  await p.close();
+}
+async function wrongFile() {
+  const { p, f, log } = await fresh(); await f.setInputFiles('#file', join(fx, 'notes.txt')); await f.click('text=Find my chats'); await f.waitForSelector('[role=alert]');
+  check(/isn't a Messages file/.test(await f.locator('[role=alert]').innerText()) && !log.errors.length, 'a wrong file gets a plain explanation'); await p.close();
+}
+await Promise.all(['numbers', 'gist', 'receipts'].map(mode).concat(wrongFile()));
+await b.close(); console.log(bad ? `${bad} FAILED` : 'All clear'); process.exit(bad ? 1 : 0);

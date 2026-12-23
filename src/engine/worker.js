@@ -1,0 +1,103 @@
+/* The sealed room. Message text is only ever handled in here.
+ *
+ * Before anything else runs, every way out of this worker is removed. The page's own
+ * security policy already blocks the network. This is a second lock on the same door. */
+(() => {
+  // The published preview has sample data only and runs without a separate worker.
+  const g = typeof PD_HOST === 'undefined' ? self : PD_HOST;
+  const EXITS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'importScripts', 'indexedDB', 'caches',
+    'BroadcastChannel', 'Worker', 'SharedWorker', 'RTCPeerConnection', 'Notification', 'cookieStore', 'fetchLater', 'eval', 'Function'];
+  if (g === self) for (const k of EXITS) {
+    for (let o = g; o; o = Object.getPrototypeOf(o)) { try { delete o[k]; } catch (e) { /* locked by the browser */ } }
+    try { Object.defineProperty(g, k, { value: undefined, writable: false, configurable: false }); } catch (e) { /* already gone */ }
+  }
+
+  const rawPost = g === self ? g.postMessage.bind(g) : m => g.postMessage(m);
+  let S = null;
+  const fresh = () => ({ mode: 'gist', demo: false, now: Date.now(), db: null, idx: null, contacts: new Map(), rooms: [], room: null, chat: null, names: [] });
+  S = fresh();
+
+  /* The exit gate. Everything leaving this worker passes through here, and any text that
+   * is not a name, a chat title or a word from our own slang list stops the message.
+   * Quotes pass only in Receipts mode. */
+  const known = new Set();
+  for (const s of PD_LEX.slang) { known.add(s.term); known.add(s.meaning); known.add(s.gen); }
+  const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
+    'sunny', 'hater', 'slang', 'formal', 'yap', 'night', 'start', 'kill', 'double', 'slow', 'fast', 'hype', 'caps', 'lurk', 'not-sqlite', 'damaged', 'encoding',
+    'no-table', 'not-messages', 'empty', 'unknown', 'too-big', 'gate', 'probe', '']);
+  const isEmoji = s => s.length <= 8 && /^[\p{Extended_Pictographic}\uFE0F\u200D]+$/u.test(s);
+  function gate(v, key, depth) {
+    if (depth > 9) throw new Error('gate');
+    if (typeof v === 'string') {
+      if (key === 'text' && S.mode === 'receipts' && v.length <= 110) return;
+      if (FIXED.has(v) || known.has(v) || isEmoji(v)) return;
+      throw new Error('gate');
+    }
+    if (Array.isArray(v)) { for (const x of v) gate(x, key, depth + 1); return; }
+    if (v && typeof v === 'object') for (const k of Object.keys(v)) gate(v[k], k, depth + 1);
+  }
+  function send(msg) {
+    try { gate(msg, '', 0); } catch (e) { rawPost({ type: 'error', code: 'gate' }); return; }
+    rawPost(msg);
+  }
+
+  const source = (f) => {
+    const r = new FileReaderSync();
+    return { size: f.size, readAt: (o, n) => new Uint8Array(r.readAsArrayBuffer(f.slice(o, o + n))) };
+  };
+  function sendRooms() {
+    const list = S.rooms.slice(0, 400);
+    for (const r of list) { known.add(r.title); for (const p of r.people) known.add(p.name); }
+    send({ type: 'rooms', demo: S.demo, max: PD_MESSAGES.MAX_PEOPLE, rooms: list.map(r => ({
+      id: r.id, title: r.title, group: r.group, people: r.people.map(p => ({ name: p.name, known: p.known })), count: r.count, first: r.first, last: r.last, size: r.size, tooBig: r.tooBig })) });
+  }
+
+  const on = {
+    demo(m) { S = fresh(); S.demo = true; S.mode = m.mode; S.now = m.now || Date.now(); S.rooms = PD_DEMO.rooms(S.now); sendRooms(); },
+    async open(m) {
+      S = fresh(); S.mode = m.mode;
+      if (m.contacts) S.contacts = PD_MESSAGES.parseVcards(new FileReaderSync().readAsText(m.contacts));
+      S.db = new PD_SQLITE.Database(source(m.db), m.wal ? source(m.wal) : null);
+      S.idx = PD_MESSAGES.index(S.db, S.contacts);
+      S.rooms = S.idx.rooms;
+      if (!S.rooms.length) { send({ type: 'error', code: 'empty' }); return; }
+      sendRooms();
+    },
+    pick(m) {
+      const room = S.rooms.find(r => r.id === m.room);
+      if (!room) throw new Error('unknown');
+      if (room.tooBig) { send({ type: 'error', code: 'too-big' }); return; }
+      S.room = room;
+      const c = PD_ANALYZE.collector(S.mode), withText = S.mode !== 'numbers';
+      // Reading only what the person asked for: nothing outside `since` is kept.
+      const since = m.since || 0;
+      let n = 0;
+      const emit = x => { if (x.t >= since) c.add(x); if (++n % 20000 === 0) send({ type: 'progress', n, of: room.count }); };
+      if (S.demo) PD_DEMO.load(room.id, S.now, withText, emit);
+      else PD_MESSAGES.load(S.db, S.idx, room, S.contacts, withText, emit);
+      for (const p of room.people) known.add(p.name);
+      known.add('You');
+      S.chat = c.done(['You', ...room.people.map(p => p.name)]);
+      send({ type: 'ready', room: room.id, n: S.chat.n, first: S.chat.n ? S.chat.T[0] : null, last: S.chat.n ? S.chat.T[S.chat.n - 1] : null, names: S.chat.names });
+    },
+    report(m) { if (S.chat) send({ type: 'report', seq: m.seq, report: PD_ANALYZE.report(S.chat, m.from, m.to) }); },
+    overlap() {
+      // Who you share group chats with. Membership only, no messages.
+      const groups = S.rooms.filter(r => r.group && r.people.length > 1).slice(0, 60);
+      const people = new Map();
+      groups.forEach((r, gi) => r.people.forEach(p => { if (!people.has(p.key)) people.set(p.key, { name: p.name, groups: [], solo: 0 }); people.get(p.key).groups.push(gi); }));
+      for (const r of S.rooms) if (!r.group && r.people.length === 1 && people.has(r.people[0].key)) people.get(r.people[0].key).solo += r.count;
+      const inRoom = new Set(S.room ? S.room.people.map(p => p.key) : []);
+      const rows = [...people.entries()].map(([k, p]) => ({ ...p, here: inRoom.has(k) })).sort((a, b) => b.groups.length - a.groups.length || b.here - a.here);
+      send({ type: 'overlap', groups: groups.map(r => ({ title: r.title, size: r.size, count: r.count, id: r.id, names: r.title ? [] : r.people.slice(0, 3).map(p => p.name) })), people: rows.slice(0, 60) });
+    },
+    // Used by the "try to leak it" test on the safety page: how many exits are really gone.
+    probe() { send({ type: 'probe', gone: EXITS.filter(k => typeof g[k] === 'undefined').length, of: EXITS.length }); },
+    wipe() { S = fresh(); send({ type: 'wiped' }); }
+  };
+  g.onmessage = async (e) => {
+    const m = e.data || {};
+    try { if (Object.prototype.hasOwnProperty.call(on, m.type)) await on[m.type](m); }
+    catch (err) { send({ type: 'error', code: FIXED.has(err && err.code) ? err.code : 'unknown' }); }
+  };
+})();

@@ -1,0 +1,9 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-reKsUEXWEbpdEWlSnQAXEzyPAXltXDdIV1W0M7Elp/Y=' 'sha256-YZ7/y1RWkL1TF64ICV0qjOL02WLXP9rx3i4oguljBoI='; style-src 'sha256-NxoZZriIsqxeGLKThwPm6meGtBVrkom5Cufj/laOmuA=' 'sha256-LuKgSJEEp8vVJTIudy3BCFpl9zdfMa04r887W5hNOcA='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types picture-day; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()
+  Cache-Control: no-cache

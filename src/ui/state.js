@@ -1,0 +1,107 @@
+/* What the page knows. It lives in memory only: no cookies, no storage, nothing saved. */
+const PREVIEW = document.documentElement.hasAttribute('data-preview');
+const DAY = 864e5;
+const RANGES = [['30', '30 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All'], ['custom', 'Custom']];
+const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], first: null, last: null, files: null, since: 0,
+  range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, retake: {}, seat: null, who: null, sort: ['msgs', -1], guess: null, os: null });
+let S = blank();
+let seq = 0;
+
+const short = (t, n) => t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t;
+const letter = i => { let t = ''; for (let k = i; k >= 0; k = Math.floor(k / 26) - 1) t = String.fromCharCode(65 + k % 26) + t; return t; };
+function initials(name) {
+  if (/^[^\p{L}]*$/u.test(name)) return name;
+  return name.replace(/<[^>]*>/g, '').trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join('').toUpperCase() || '?';
+}
+// The name to show for person i, following the names setting everywhere, share image included.
+function nm(i) {
+  const real = S.alias[i] || S.names[i] || '?';
+  if (i === 0 || S.show === 'names') return real;
+  return S.show === 'initials' ? initials(real) : 'Student ' + letter(i - 1);
+}
+function outsider(name, k) {
+  const i = S.names.indexOf(name);
+  if (i > 0) return nm(i);
+  return S.show === 'names' ? name : S.show === 'initials' ? initials(name) : 'Other ' + letter(k);
+}
+const roomName = (r, k) => {
+  if (r.group && r.title) return S.show === 'hidden' ? 'Group chat ' + (k + 1) : r.title;
+  const list = r.people.map(p => S.room === r.id ? nm(S.names.indexOf(p.name)) : S.show === 'names' ? p.name : S.show === 'initials' ? initials(p.name) : 'Someone');
+  if (list.length === 1) return 'You and ' + list[0];
+  return list.slice(0, 3).join(', ') + (list.length > 3 ? ' and ' + (list.length - 3) + ' more' : '');
+};
+const theRoom = () => S.rooms.find(r => r.id === S.room);
+function portraitOf(i, o = {}) {
+  const name = S.names[i] || String(i);
+  return Portrait.draw(Portrait.hash(name + '|' + (S.retake[i] || 0)), { bg: Portrait.PAPERS[i % 5], ...o });
+}
+
+/* The engine is the sealed worker that reads files. The page can only send it a short
+ * list of requests and gets tallies back. */
+const Engine = (() => {
+  let w = null;
+  function start() {
+    if (w) return w;
+    if (PREVIEW) { PD_HOST.postMessage = m => setTimeout(() => heard(structuredClone(m)), 0); w = { postMessage: m => setTimeout(() => PD_HOST.onmessage({ data: m }), 30), terminate() {} }; return w; }
+    const url = URL.createObjectURL(new Blob([$('engine').textContent], { type: 'text/javascript' }));
+    w = new Worker(TT ? TT.createScriptURL(url) : url);
+    URL.revokeObjectURL(url);
+    w.onmessage = e => heard(e.data);
+    w.onerror = () => heard({ type: 'error', code: 'unknown' });
+    return w;
+  }
+  return { send: m => start().postMessage(m), stop() { if (w) w.terminate(); w = null; } };
+})();
+
+function heard(m) {
+  if (m.type === 'rooms') {
+    S.rooms = m.rooms; S.busy = null;
+    if (S.demo) pickRoom(S.wantRoom || 0);
+    else if (S.reopen !== undefined && S.reopen !== null) { const r = S.reopen; S.reopen = null; pickRoom(r); } else { S.view = 'import'; render('chats'); }
+  } else if (m.type === 'progress') { const el = $('progress'); if (el) el.textContent = `${num(m.n)} texts read so far`; }
+  else if (m.type === 'ready') {
+    Object.assign(S, { names: m.names, first: m.first, last: m.last, seat: null, who: null, guess: null });
+    if (!m.n) { S.busy = null; S.error = 'empty'; S.view = 'import'; render(); return; }
+    askReport(); Engine.send({ type: 'overlap' });
+  } else if (m.type === 'report') {
+    if (m.seq !== seq) return;
+    const entering = S.view !== 'book' || S.busy;
+    S.report = m.report; S.busy = null; S.view = 'book';
+    if (!S.guess) S.guess = newBallot();
+    if (entering) render('top'); else { paintBar(); paintBook(); }
+  } else if (m.type === 'overlap') { S.overlap = m; if (S.view === 'book' && S.report && !S.busy) paintShared(); }
+  else if (m.type === 'probe') { if (S.probed) S.probed(m); }
+  else if (m.type === 'error') { S.busy = null; S.error = m.code; S.view = 'import'; if (['not-sqlite', 'damaged', 'encoding', 'no-table', 'not-messages', 'empty'].includes(m.code)) { S.files = null; S.rooms = null; } render('drop'); }
+}
+
+function bounds() {
+  const end = new Date(); end.setHours(23, 59, 59, 999);
+  if (S.range === 'custom' && S.from && S.to) return [S.from, S.to];
+  if (S.range === 'all') return [S.first, end.getTime()];
+  const a = new Date(end); a.setDate(a.getDate() - Number(S.range === 'custom' ? 365 : S.range) + 1); a.setHours(0, 0, 0, 0);
+  return [a.getTime(), end.getTime()];
+}
+function askReport() { const [from, to] = bounds(); S.from = from; S.to = to; Engine.send({ type: 'report', seq: ++seq, from, to }); }
+function pickRoom(id) { S.room = id; S.alias = {}; S.retake = {}; S.busy = 'Lining everyone up'; S.error = null; render('top'); Engine.send({ type: 'pick', room: id, since: S.since }); }
+function openSample(room) {
+  const { show, mode, range, from, to } = S; S = blank(); Object.assign(S, { show, mode, range, from, to }); S.demo = true; S.wantRoom = room === undefined ? 0 : room; S.busy = 'Lining everyone up';
+  render('top'); Engine.send({ type: 'demo', mode });
+}
+function openFiles() { S.demo = false; S.error = null; S.busy = 'Looking for your chats'; render('top'); Engine.send({ type: 'open', mode: S.mode, db: S.files.db, wal: S.files.wal, contacts: S.files.contacts }); }
+function setMode(mode) {
+  if (mode === S.mode) return;
+  S.mode = mode;
+  if (S.view !== 'book') return;
+  // Start again from a clean reader, so nothing from the old setting stays behind.
+  const room = S.room; Engine.stop();
+  if (S.demo) openSample(room);
+  else { S.reopen = room; const f = S.files; S.busy = 'Reading it again'; render('top'); Engine.send({ type: 'open', mode, db: f.db, wal: f.wal, contacts: f.contacts }); }
+}
+function eraseAll(note) {
+  Engine.stop(); S = blank(); seq++; S.erased = note || 'Everything is erased. The page has forgotten all of it.';
+  document.querySelectorAll('dialog').forEach(d => d.remove()); hideTip(); render('top');
+}
+// Walk away for half an hour and the page clears itself.
+let idle = 0;
+const awake = () => { clearTimeout(idle); idle = setTimeout(() => { if (S.rooms && !S.demo) eraseAll('You were away for 30 minutes, so everything was erased.'); }, 30 * 6e4); };
+['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, awake, { passive: true, capture: true }));

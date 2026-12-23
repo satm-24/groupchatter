@@ -1,0 +1,10 @@
+# Never commit anyone's real messages
+*.db
+*.db-wal
+*.db-shm
+*.vcf
+3d0d7e5f*
+# Samples from another project, see README
+test/typedstream/
+.DS_Store
+node_modules/
