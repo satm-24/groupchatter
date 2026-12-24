@@ -13,7 +13,7 @@ function paint(el, kids) {
 }
 function book() {
   setTimeout(() => { paintBar(); paintBook(); }, 0);
-  return [h('div', { class: 'paper' }, topBar()), S.demo && h('div', { class: 'pine' }, h('p', { class: 'wrap small', css: { 'padding-block': '9px', 'max-width': '1240px' } }, 'This is a sample. Everyone here is made up.')),
+  return [h('div', { class: 'paper' }, topBar()), S.demo && h('div', { class: 'pine' }, h('p', { class: 'wrap small', css: { 'padding-block': '9px', 'max-width': '1240px' } }, 'This is a sample. Everyone here is made up. To see your own iMessage chat, you need your own Messages file.')),
     h('div', { id: 'bar' }), h('div', { id: 'book' })];
 }
 function paintBar() {
@@ -229,8 +229,8 @@ function paintShared() {
     h('div', { class: 'scroll', tabindex: 0, role: 'region', 'aria-label': 'Shared group chats table' }, h('table', { class: 'dots' }, h('thead', {}, h('tr', {}, h('th'), used.map(i => h('th', { scope: 'col' }, h('button', { type: 'button', onclick: () => { if (O.groups[i].id !== S.room) pickRoom(O.groups[i].id); } }, title(i)))), h('th', { scope: 'col' }, 'Total'))),
       h('tbody', {}, here.map((p, k) => h('tr', {}, h('th', { scope: 'row' }, outsider(p.name, k)), used.map(i => h('td', {}, h('i', { class: p.groups.includes(i) ? '' : 'no', role: 'img', 'aria-label': p.groups.includes(i) ? 'Yes' : 'No' }))), h('td', { class: 'sum' }, num(p.groups.length)))))))));
 }
-const endPage = () => section('end', 'pine', h('h2', {}, S.demo ? 'Now do your own chat' : 'All done?'), h('p', { class: 'lead' }, S.demo ? 'You need a Mac that gets your texts, or an iPhone backup on a PC.' : 'Erase everything here, then delete the copy of chat.db from your Desktop and empty the Trash.'),
-  h('div', { class: 'row', css: { 'margin-top': '26px' } }, S.demo ? h('button', { class: 'btn go', type: 'button', onclick: () => { const m = S.mode; Engine.stop(); S = blank(); S.mode = m; go('import'); } }, 'Make yours') : [h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Erase everything'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Pick another chat')]));
+const endPage = () => section('end', 'pine', h('h2', {}, S.demo ? 'Now do your own chat' : 'All done?'), h('p', { class: 'lead' }, S.demo ? 'Bring your own Messages file. It comes from a Mac that gets your iMessages, or an iPhone backup on a PC.' : 'Erase everything here, then delete the copy of chat.db from your Desktop and empty the Trash.'),
+  h('div', { class: 'row', css: { 'margin-top': '26px' } }, S.demo ? h('button', { class: 'btn go', type: 'button', onclick: () => { const m = S.mode; Engine.stop(); S = blank(); S.mode = m; go('import'); } }, 'Use my own chat') : [h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Erase everything'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Pick another chat')]));
 
 /* ---------- dialogs ---------- */
 function privacyDialog() {
@@ -259,7 +259,7 @@ async function sharePage() {
     g.drawImage(await svgImage(Birds.perched(S.birds[who]), 360, 371), x, y);
     line(nm(who), x + 180, y + 412, 330, 40, z => `700 ${z}px ${TEXT}`); line(birdName(who), x + 180, y + 449, 330, 28, z => `italic 500 ${z}px ${SHOW}`); line(plainTitle(pick[k]), x + 180, y + 486, 330, 29, z => `400 ${z}px ${TEXT}`);
   }
-  line('Made with GroupChatter. No texts left the computer.', W / 2, H - 34, W - 120, 25, z => `400 ${z}px ${TEXT}`);
+  line('A field guide to our iMessage group chat. No texts left the computer.', W / 2, H - 34, W - 120, 25, z => `400 ${z}px ${TEXT}`);
   return c;
 }
 async function shareDialog() {
@@ -267,7 +267,7 @@ async function shareDialog() {
   const draw = async () => { canvas = await sharePage(); put(spot, h('img', { src: canvas.toDataURL('image/png'), alt: 'Six friends drawn as birds on a wire, with the award each one won' })); };
   put(box, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), spot,
     h('div', { class: 'row', css: { 'justify-content': 'center', 'margin-top': '16px' } }, h('select', { class: 'field', 'aria-label': 'How names are shown', onchange: e => { S.show = e.target.value; paintBar(); paintBook(); draw(); } }, [['names', 'Names shown'], ['initials', 'Initials only'], ['hidden', 'Names hidden']].map(([v, t]) => h('option', { value: v, selected: S.show === v }, t))),
-      !PREVIEW && h('button', { class: 'btn go', type: 'button', onclick: () => canvas && canvas.toBlob(b => { const u = URL.createObjectURL(b); const a = h('a', { href: u, download: 'field-guide.png' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }) }, 'Save picture')),
-    h('p', { class: 'small', css: { margin: '12px auto 0' } }, PREVIEW ? 'Right-click or press and hold the picture to save it.' : 'It only has what you see here. No quotes, no hidden data.'));
+      !ONLINE && h('button', { class: 'btn go', type: 'button', onclick: () => canvas && canvas.toBlob(b => { const u = URL.createObjectURL(b); const a = h('a', { href: u, download: 'field-guide.png' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }) }, 'Save picture')),
+    h('p', { class: 'small', css: { margin: '12px auto 0' } }, (ONLINE ? 'Right-click or press and hold the picture to save it. ' : '') + 'It only has what you see here. No quotes, no hidden data.'));
   box.showModal(); await draw();
 }

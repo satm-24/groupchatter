@@ -1,5 +1,6 @@
 /* What the page knows. It lives in memory only: no cookies, no storage, nothing saved. */
-const PREVIEW = document.documentElement.hasAttribute('data-preview');
+// The copy hosted on claude.ai. Pages there can't start downloads, and visitors can leave comments.
+const ONLINE = document.documentElement.hasAttribute('data-online');
 const DAY = 864e5;
 const RANGES = [['30', '30 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All'], ['custom', 'Custom']];
 const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], first: null, last: null, files: null, since: 0,
@@ -58,7 +59,6 @@ const Engine = (() => {
   let w = null;
   function start() {
     if (w) return w;
-    if (PREVIEW) { PD_HOST.postMessage = m => setTimeout(() => heard(structuredClone(m)), 0); w = { postMessage: m => setTimeout(() => PD_HOST.onmessage({ data: m }), 30), terminate() {} }; return w; }
     const url = URL.createObjectURL(new Blob([$('engine').textContent], { type: 'text/javascript' }));
     w = new Worker(TT ? TT.createScriptURL(url) : url);
     URL.revokeObjectURL(url);

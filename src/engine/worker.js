@@ -3,16 +3,15 @@
  * Before anything else runs, every way out of this worker is removed. The page's own
  * security policy already blocks the network. This is a second lock on the same door. */
 (() => {
-  // The published preview has sample data only and runs without a separate worker.
-  const g = typeof PD_HOST === 'undefined' ? self : PD_HOST;
+  const g = self;
   const EXITS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'importScripts', 'indexedDB', 'caches',
     'BroadcastChannel', 'Worker', 'SharedWorker', 'RTCPeerConnection', 'Notification', 'cookieStore', 'fetchLater', 'eval', 'Function'];
-  if (g === self) for (const k of EXITS) {
+  for (const k of EXITS) {
     for (let o = g; o; o = Object.getPrototypeOf(o)) { try { delete o[k]; } catch (e) { /* locked by the browser */ } }
     try { Object.defineProperty(g, k, { value: undefined, writable: false, configurable: false }); } catch (e) { /* already gone */ }
   }
 
-  const rawPost = g === self ? g.postMessage.bind(g) : m => g.postMessage(m);
+  const rawPost = g.postMessage.bind(g);
   let S = null;
   const fresh = () => ({ mode: 'gist', demo: false, now: Date.now(), db: null, idx: null, contacts: new Map(), rooms: [], room: null, chat: null, names: [] });
   S = fresh();

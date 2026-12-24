@@ -1,7 +1,7 @@
 // Puts the app together. No packages, no downloads: it only joins files in this folder.
 //   node build.mjs
 // dist/groupchatter.html  the real app, one file, works offline
-// dist/preview.html      sample chats only, for showing people
+// dist/online.html       the same app, for hosting as a page on claude.ai
 // dist/_headers          security headers for hosting the real app
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -17,15 +17,19 @@ const font = (family, file, extra = '') => `@font-face{font-family:'${family}';s
 const engine = ['sqlite', 'messages', 'lexicon', 'analyze', 'demo', 'worker'].map(f => read(`src/engine/${f}.js`)).join('\n');
 const css = [font('Vollkorn', 'vollkorn.woff2', 'font-weight:700 800;'), font('Vollkorn', 'vollkorn-italic.woff2', 'font-weight:500;font-style:italic;'), font('Alegreya Sans', 'alegreya-400.woff2', 'font-weight:400;'), font('Alegreya Sans', 'alegreya-700.woff2', 'font-weight:700;'), read('src/app.css')].join('\n');
 // Browsers can't block peer-to-peer connections through page rules, so the page deletes the feature before anything else runs.
+// Browser storage goes too, so nothing can be saved by accident.
 const boot = `'use strict';
-for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebTransport']) { try { delete window[k]; Object.defineProperty(window, k, { value: undefined }); } catch (e) { /* not there */ } }
+for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebTransport', 'localStorage', 'sessionStorage', 'indexedDB']) { try { delete window[k]; Object.defineProperty(window, k, { value: undefined }); } catch (e) { /* not there */ } }
 const TT = window.trustedTypes ? trustedTypes.createPolicy('groupchatter', { createScriptURL: u => { if (!u.startsWith('blob:')) throw new TypeError('no'); return u; } }) : null;
 `;
 const ui = `(() => {\n${boot}${['dom', 'birds', 'copy', 'charts', 'state', 'pages', 'book', 'main'].map(f => read(`src/ui/${f}.js`)).join('\n')}\n})();`;
 for (const [n, t] of [['engine', engine], ['ui', ui]]) if (/<\/script|<!--/i.test(t)) throw new Error(n + ' contains text that would end the script early');
 
+const TITLE = 'A field guide to your iMessage group chat';
+const engineTag = `<script type="text/x-engine" id="engine">${engine}</script>`;
+
 // The real app.
-const app = fill(read('src/app.html'), { ATTR: '', HEAD: '', CSS: css, ENGINE: `<script type="text/x-engine" id="engine">${engine}</script>`, UI: ui });
+const app = fill(read('src/app.html'), { TITLE, ATTR: '', HEAD: '', CSS: css, ENGINE: engineTag, UI: ui });
 const shellCss = 'html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block;overflow:hidden;background:#bfdde3}';
 const shellJs = `'use strict';
 (() => {
@@ -33,22 +37,24 @@ const shellJs = `'use strict';
   const html = document.getElementById('app-source').textContent.replaceAll('<\\\\/script', '</' + 'script');
   const safe = window.trustedTypes ? trustedTypes.createPolicy('groupchatter', { createHTML: t => t }) : null;
   const f = document.createElement('iframe');
-  f.setAttribute('sandbox', 'allow-scripts allow-downloads'); f.setAttribute('allow', 'clipboard-write'); f.title = 'GroupChatter';
+  f.setAttribute('sandbox', 'allow-scripts allow-downloads'); f.setAttribute('allow', 'clipboard-write'); f.title = '${TITLE}';
   f.srcdoc = safe ? safe.createHTML(html) : html;
   document.body.append(f);
 })();`;
 const rules = (header) => [
   "default-src 'none'", `script-src ${sha(shellJs)} ${sha(ui)}`, `style-src ${sha(shellCss)} ${sha(css)}`, "connect-src 'none'", 'worker-src blob:', 'img-src data: blob:', 'font-src data:', "media-src 'none'", "object-src 'none'",
   "frame-src 'none'", "form-action 'none'", "base-uri 'none'", "require-trusted-types-for 'script'", 'trusted-types groupchatter', ...(header ? ["frame-ancestors 'none'"] : [])].join('; ');
-const shell = fill(read('src/shell.html'), { CSP: rules(false), SHELL_CSS: shellCss, SHELL_JS: shellJs, APP: app.replaceAll('</script', '<\\/script') });
+const shell = fill(read('src/shell.html'), { TITLE, CSP: rules(false), SHELL_CSS: shellCss, SHELL_JS: shellJs, APP: app.replaceAll('</script', '<\\/script') });
 
-// The preview: no importer, no file reading, sample chats only.
-const about = 'GroupChatter: a field guide to a sample group chat. Every friend is a bird, with superlatives, moods, who flocks together and all the numbers. Working mock-up with sample data only.';
-const preview = fill(read('src/app.html'), { ATTR: ' data-preview', HEAD: `<meta name="claude:search" content="${about}">\n`, CSS: css, ENGINE: `<script>const PD_HOST = {};\n${engine}</script>`, UI: ui });
+// The online copy: the same app, hosted as a page on claude.ai. claude.ai adds scripts of its own to the page, so the scripts
+// can't be pinned by fingerprint here, and there is no outer locked frame because claude.ai supplies one. See SECURITY.md.
+const about = 'A field guide to your iMessage group chat. Every friend is a bird, with superlatives, moods, who flocks together and all the numbers. To see your own chat, add your own Messages file (chat.db from a Mac, or an iPhone backup on a PC). It is read in your browser and never uploaded. A made-up sample chat is included.';
+const onlineRules = "default-src 'none'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+const online = fill(read('src/app.html'), { TITLE, ATTR: ' data-online', HEAD: `<meta name="claude:search" content="${about}">\n<meta http-equiv="Content-Security-Policy" content="${onlineRules}">\n`, CSS: css, ENGINE: engineTag, UI: ui });
 
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist/groupchatter.html'), shell);
-writeFileSync(join(root, 'dist/preview.html'), preview);
+writeFileSync(join(root, 'dist/online.html'), online);
 writeFileSync(join(root, 'dist/_headers'), `/*
   Content-Security-Policy: ${rules(true)}
   X-Content-Type-Options: nosniff
@@ -59,5 +65,5 @@ writeFileSync(join(root, 'dist/_headers'), `/*
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()
   Cache-Control: no-cache
 `);
-console.log('groupchatter.html', (shell.length / 1024).toFixed(0) + ' KB', ' preview.html', (preview.length / 1024).toFixed(0) + ' KB');
+console.log('groupchatter.html', (shell.length / 1024).toFixed(0) + ' KB', ' online.html', (online.length / 1024).toFixed(0) + ' KB');
 console.log('fingerprint', createHash('sha256').update(shell).digest('hex'));
