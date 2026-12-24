@@ -1,8 +1,9 @@
 /* What the page knows. It lives in memory only: no cookies, no storage, nothing saved. */
-const PREVIEW = document.documentElement.hasAttribute('data-preview');
+// The copy hosted on claude.ai. Pages there can't start downloads, and visitors can leave comments.
+const ONLINE = document.documentElement.hasAttribute('data-online');
 const DAY = 864e5;
 const RANGES = [['30', '30 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All'], ['custom', 'Custom']];
-const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], first: null, last: null, files: null, since: 0,
+const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], known: [], named: 0, unnamed: 0, added: null, naming: null, first: null, last: null, files: null, since: 0,
   range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, birds: null, seat: null, who: null, sort: ['msgs', -1], guess: null, os: null });
 let S = blank();
 let seq = 0;
@@ -58,7 +59,6 @@ const Engine = (() => {
   let w = null;
   function start() {
     if (w) return w;
-    if (PREVIEW) { PD_HOST.postMessage = m => setTimeout(() => heard(structuredClone(m)), 0); w = { postMessage: m => setTimeout(() => PD_HOST.onmessage({ data: m }), 30), terminate() {} }; return w; }
     const url = URL.createObjectURL(new Blob([$('engine').textContent], { type: 'text/javascript' }));
     w = new Worker(TT ? TT.createScriptURL(url) : url);
     URL.revokeObjectURL(url);
@@ -71,12 +71,14 @@ const Engine = (() => {
 
 function heard(m) {
   if (m.type === 'rooms') {
-    S.rooms = m.rooms; S.busy = null;
+    Object.assign(S, { rooms: m.rooms, busy: null, named: m.named, unnamed: m.unnamed, added: m.added });
+    if (m.at !== null) S.reopen = m.at;
     if (S.demo) pickRoom(S.wantRoom || 0);
     else if (S.reopen !== undefined && S.reopen !== null) { const r = S.reopen; S.reopen = null; pickRoom(r); } else { S.view = 'import'; render('chats'); }
-  } else if (m.type === 'progress') { const el = $('progress'); if (el) el.textContent = `${num(m.n)} texts read so far`; }
+  } else if (m.type === 'names') { const f = S.naming; S.naming = null; if (f) f(m.n); }
+  else if (m.type === 'progress') { const el = $('progress'); if (el) el.textContent = `${num(m.n)} texts read so far`; }
   else if (m.type === 'ready') {
-    Object.assign(S, { names: m.names, first: m.first, last: m.last, seat: null, who: null, guess: null });
+    Object.assign(S, { names: m.names, known: m.known, first: m.first, last: m.last, seat: null, who: null, guess: null });
     if (!m.n) { S.busy = null; S.error = 'empty'; S.view = 'import'; render(); return; }
     askReport(); Engine.send({ type: 'overlap' });
   } else if (m.type === 'report') {

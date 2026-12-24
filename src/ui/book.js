@@ -13,10 +13,19 @@ function paint(el, kids) {
 }
 function book() {
   setTimeout(() => { paintBar(); paintBook(); }, 0);
-  return [h('div', { class: 'paper' }, topBar()), S.demo && h('div', { class: 'pine' }, h('p', { class: 'wrap small', css: { 'padding-block': '9px', 'max-width': '1240px' } }, 'This is a sample. Everyone here is made up.')),
-    h('div', { id: 'bar' }), h('div', { id: 'book' })];
+  return [h('div', { class: 'paper' }, topBar()), S.demo && h('div', { class: 'pine' }, h('p', { class: 'wrap small', css: { 'padding-block': '9px', 'max-width': '1240px' } }, 'This is a sample. Everyone here is made up. To see your own iMessage chat, you need your own Messages file.')),
+    h('div', { id: 'numbers' }), h('div', { id: 'bar' }), h('div', { id: 'book' })];
+}
+// Shown while anyone in this chat is still a phone number.
+function paintNumbers() {
+  const el = $('numbers'); if (!el) return;
+  const n = S.demo || S.show !== 'names' ? 0 : S.known.filter((k, i) => !k && !S.alias[i]).length;
+  paint(el, n ? [h('div', { class: 'ochre' }, h('div', { class: 'wrap row small', css: { 'padding-block': '10px', 'max-width': '1240px' } },
+    h('span', {}, h('strong', {}, n === 1 ? '1 person here is still a number.' : `${n} people here are still numbers.`), S.added ? ' They aren\'t in your contacts file. Click their bird to type a name.' : ' Add your contacts to see names.'),
+    h('button', { class: 'link', type: 'button', 'data-k': 'addnames', onclick: namesDialog }, S.added ? 'Add more contacts' : 'Add names')))] : []);
 }
 function paintBar() {
+  paintNumbers();
   const bar = $('bar'); if (!bar) return;
   const rooms = S.rooms.filter(r => !r.tooBig);
   paint(bar, [h('div', { class: 'wrap' },
@@ -70,7 +79,7 @@ function profile(i) {
       ...(words ? [[`${pct(p.pos)} / ${pct(p.neg)}`, 'happy / grumpy texts'], [num(p.plans), 'plans started'], [p.answered ? `${num(p.downs)} / ${num(p.maybes)}` : 'n/a', 'said yes / said maybe'], [num(p.cancels), 'times cancelled']] : [[num(p.starts), 'times they revived the chat'], [num(p.given), 'reactions given']])];
     const speaks = [['Gen Z', p.z], ['millennial', p.m], ['old school', p.x]].sort((a, b) => b[1] - a[1])[0];
     const B = Birds.LIST[S.birds[i]], dark = B.bg === 'night', reason = whyBird(i);
-    const field = h('input', { class: 'field', type: 'text', maxlength: 40, 'aria-label': 'Rename', value: S.alias[i] || S.names[i] });
+    const field = h('input', { class: 'field', type: 'text', maxlength: 40, 'aria-label': S.known[i] ? 'Rename' : 'Their name', placeholder: 'Type their name', value: S.alias[i] || (S.known[i] ? S.names[i] : '') });
     const rename = () => { S.alias[i] = field.value.trim().slice(0, 40); paintBar(); paintBook(); draw(); };
     put(box, h('div', { class: dark ? 'panel night' : 'panel', css: { background: Birds.BG[B.bg] } }, birdOf(i), h('div', { css: { 'text-align': 'center' } }, h('p', { class: 'latin' }, cap(B.name)), reason && h('p', {}, reason))), h('div', { class: 'in' }, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), h('h2', { class: 'name' }, nm(i)),
       wins.length ? h('ul', { class: 'say2' }, wins.slice(0, 5).map(a => h('li', {}, plainTitle(a.id)))) : h('p', { class: 'say2' }, p.msgs ? 'No awards, no drama.' : 'Not spotted. No texts in these dates.'),
@@ -78,7 +87,7 @@ function profile(i) {
       words && p.slang.length > 0 && h('p', { css: { 'margin-top': '18px' } }, h('strong', {}, 'Says a lot: '), p.slang.slice(0, 4).map(x => '"' + x[0] + '"').join(', '), speaks[1] > 4 && `. Speaks fluent ${speaks[0]}.`),
       words && p.emoji.length > 0 && h('p', {}, h('strong', {}, 'Top emoji: '), p.emoji.map(x => x[0]).join(' ')),
       h('div', { class: 'row', css: { 'margin-top': '18px' } }, h('button', { class: 'btn', type: 'button', onclick: () => { nextBird(i); draw(); paintBook(); box.querySelector('.btn').focus(); } }, 'Pick another bird')),
-      i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, 'Rename'))));
+      i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
   };
   draw(); box.showModal();
 }
@@ -229,8 +238,8 @@ function paintShared() {
     h('div', { class: 'scroll', tabindex: 0, role: 'region', 'aria-label': 'Shared group chats table' }, h('table', { class: 'dots' }, h('thead', {}, h('tr', {}, h('th'), used.map(i => h('th', { scope: 'col' }, h('button', { type: 'button', onclick: () => { if (O.groups[i].id !== S.room) pickRoom(O.groups[i].id); } }, title(i)))), h('th', { scope: 'col' }, 'Total'))),
       h('tbody', {}, here.map((p, k) => h('tr', {}, h('th', { scope: 'row' }, outsider(p.name, k)), used.map(i => h('td', {}, h('i', { class: p.groups.includes(i) ? '' : 'no', role: 'img', 'aria-label': p.groups.includes(i) ? 'Yes' : 'No' }))), h('td', { class: 'sum' }, num(p.groups.length)))))))));
 }
-const endPage = () => section('end', 'pine', h('h2', {}, S.demo ? 'Now do your own chat' : 'All done?'), h('p', { class: 'lead' }, S.demo ? 'You need a Mac that gets your texts, or an iPhone backup on a PC.' : 'Erase everything here, then delete the copy of chat.db from your Desktop and empty the Trash.'),
-  h('div', { class: 'row', css: { 'margin-top': '26px' } }, S.demo ? h('button', { class: 'btn go', type: 'button', onclick: () => { const m = S.mode; Engine.stop(); S = blank(); S.mode = m; go('import'); } }, 'Make yours') : [h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Erase everything'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Pick another chat')]));
+const endPage = () => section('end', 'pine', h('h2', {}, S.demo ? 'Now do your own chat' : 'All done?'), h('p', { class: 'lead' }, S.demo ? 'Bring your own Messages file. It comes from a Mac that gets your iMessages, or an iPhone backup on a PC.' : 'Erase everything here, then delete the copy of chat.db from your Desktop and empty the Trash.'),
+  h('div', { class: 'row', css: { 'margin-top': '26px' } }, S.demo ? h('button', { class: 'btn go', type: 'button', onclick: () => { const m = S.mode; Engine.stop(); S = blank(); S.mode = m; go('import'); } }, 'Use my own chat') : [h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Erase everything'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Pick another chat')]));
 
 /* ---------- dialogs ---------- */
 function privacyDialog() {
@@ -259,7 +268,7 @@ async function sharePage() {
     g.drawImage(await svgImage(Birds.perched(S.birds[who]), 360, 371), x, y);
     line(nm(who), x + 180, y + 412, 330, 40, z => `700 ${z}px ${TEXT}`); line(birdName(who), x + 180, y + 449, 330, 28, z => `italic 500 ${z}px ${SHOW}`); line(plainTitle(pick[k]), x + 180, y + 486, 330, 29, z => `400 ${z}px ${TEXT}`);
   }
-  line('Made with GroupChatter. No texts left the computer.', W / 2, H - 34, W - 120, 25, z => `400 ${z}px ${TEXT}`);
+  line('A field guide to our iMessage group chat. No texts left the computer.', W / 2, H - 34, W - 120, 25, z => `400 ${z}px ${TEXT}`);
   return c;
 }
 async function shareDialog() {
@@ -267,7 +276,7 @@ async function shareDialog() {
   const draw = async () => { canvas = await sharePage(); put(spot, h('img', { src: canvas.toDataURL('image/png'), alt: 'Six friends drawn as birds on a wire, with the award each one won' })); };
   put(box, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), spot,
     h('div', { class: 'row', css: { 'justify-content': 'center', 'margin-top': '16px' } }, h('select', { class: 'field', 'aria-label': 'How names are shown', onchange: e => { S.show = e.target.value; paintBar(); paintBook(); draw(); } }, [['names', 'Names shown'], ['initials', 'Initials only'], ['hidden', 'Names hidden']].map(([v, t]) => h('option', { value: v, selected: S.show === v }, t))),
-      !PREVIEW && h('button', { class: 'btn go', type: 'button', onclick: () => canvas && canvas.toBlob(b => { const u = URL.createObjectURL(b); const a = h('a', { href: u, download: 'field-guide.png' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }) }, 'Save picture')),
-    h('p', { class: 'small', css: { margin: '12px auto 0' } }, PREVIEW ? 'Right-click or press and hold the picture to save it.' : 'It only has what you see here. No quotes, no hidden data.'));
+      !ONLINE && h('button', { class: 'btn go', type: 'button', onclick: () => canvas && canvas.toBlob(b => { const u = URL.createObjectURL(b); const a = h('a', { href: u, download: 'field-guide.png' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }) }, 'Save picture')),
+    h('p', { class: 'small', css: { margin: '12px auto 0' } }, (ONLINE ? 'Right-click or press and hold the picture to save it. ' : '') + 'It only has what you see here. No quotes, no hidden data.'));
   box.showModal(); await draw();
 }

@@ -26,7 +26,7 @@ let pass = 0; const ok = (name, f) => Promise.resolve().then(f).then(() => { pas
 const dir = mkdtempSync(join(tmpdir(), 'gc-'));
 const truth = execFileSync('python3', [join(root, 'test/make_fixture.py'), dir, '6000']).toString();
 const counts = JSON.parse(/\{.*\}/.exec(truth)[0].replace(/(\d+):/g, '"$1":'));
-const open = async (w, mode, wal = true) => w.call({ type: 'open', mode, db: w.fileOf(join(dir, 'chat.db')), wal: wal ? w.fileOf(join(dir, 'chat.db-wal')) : null, contacts: w.fileOf(join(dir, 'contacts.vcf')) });
+const open = async (w, mode, wal = true) => w.call({ type: 'open', mode, db: w.fileOf(join(dir, 'chat.db')), wal: wal ? w.fileOf(join(dir, 'chat.db-wal')) : null, contacts: [w.fileOf(join(dir, 'contacts.vcf'))] });
 
 // Those samples belong to another project, so they aren't kept here. The fake database covers the same format without them.
 if (!existsSync(join(root, 'test/typedstream'))) console.log('  skip real Apple samples not present, see README');
@@ -49,6 +49,26 @@ await ok('phone numbers are masked, 16+ people is refused', async () => {
   const w = boot(); const [r] = await open(w, 'gist'); assert.ok(!JSON.stringify(r).includes('4155550102')); assert.ok(JSON.stringify(r).includes('Number ending 0102'));
   const big = r.rooms.find(x => x.title === 'Huge Group'); assert.equal(big.size, 21); assert.ok(big.tooBig);
   assert.equal((await w.call({ type: 'pick', room: big.id }))[0].code, 'too-big');
+});
+const BACKUP = '31bb7ba8914766d4ba40d6dfb6113c8b614be442';
+await ok('contacts from an iPhone backup name people, and can be added after a chat is open', async () => {
+  const w = boot(), F = n => w.fileOf(join(dir, n));
+  const [r] = await w.call({ type: 'open', mode: 'gist', db: F('chat.db'), wal: F('chat.db-wal') });
+  assert.equal(r.added, null); assert.equal(r.named, 0); assert.ok(r.unnamed > 3);
+  const club = r.rooms.find(x => x.title === 'Canary Club'), [ready] = await w.call({ type: 'pick', room: club.id }); assert.ok(ready.known.slice(1).every(k => !k));
+  // A file with no contacts in it changes nothing.
+  for (const wrong of ['notes.txt', 'chat.db']) assert.deepEqual(await w.call({ type: 'names', contacts: [F(wrong)] }), [{ type: 'names', n: 0 }]);
+  const [got, again] = await w.call({ type: 'names', contacts: [F(BACKUP)] }); assert.deepEqual(got, { type: 'names', n: 4 });
+  const same = again.rooms.find(x => x.id === again.at); assert.equal(same.title, 'Canary Club'); assert.equal(same.count, club.count);
+  assert.deepEqual(same.people.map(p => p.name).sort(), ['Bea B', 'Dee', 'Priya N', 'Theo\'s Tacos']);
+  assert.ok(!/PRIVATENOTE|secret\.person/.test(JSON.stringify(w.sent)));
+});
+await ok('numbers match however they were saved, but never by guessing between two people', () => {
+  const w = boot(), look = (saved, handle) => { w.g.Q = JSON.stringify([saved, handle]); return vm.runInContext('(() => { const [a, h] = JSON.parse(Q), b = PD_MESSAGES.nameBook(); for (const [id, n] of a) b.add(id, n); return b.get(PD_MESSAGES.handleKey(h)) || null; })()', w.g); };
+  for (const [saved, handle] of [['(415) 555-0101', '+14155550101'], ['555-0101', '+14155550101'], ['06 12 34 56 78', '+33612345678'], ['0412 345 678', '+61412345678'], ['020 7946 0000', '+442079460000'], ['+44 (0)20 7946 0000', '+442079460000'], ['12 34 56 78', '+4712345678'], ['Bea@Example.com', 'bea@example.com']])
+    assert.equal(look([[saved, 'Ann']], handle), 'Ann', saved);
+  assert.equal(look([['555-0101', 'Ann'], ['5550101', 'Bob']], '+14155550101'), null);
+  assert.equal(look([['+1 212 555 0101', 'Ann']], '+14155550101'), null); assert.equal(look([['0101', 'Ann'], ['911', 'Bob']], '+14155550101'), null);
 });
 const REPORT = { type: 'report', seq: 1, from: 0, to: Date.now() + 1e9 };
 for (const mode of ['numbers', 'gist']) await ok(`${mode}: no message text ever leaves the worker`, async () => {

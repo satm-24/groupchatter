@@ -1,16 +1,20 @@
-# GroupChatter
+# A field guide to your iMessage group chat
 
-A field guide to your iMessage group chat. Everyone turns into a bird based on how they text, with superlatives, moods, a map of who flocks together, and field notes for people who want the numbers.
+See your own iMessage group chat as a field guide. You bring your own Messages file. Everyone turns into a bird based on how they text, with superlatives, moods, a map of who flocks together, and field notes for people who want the numbers.
 
 Your chats stay on your computer. See [SECURITY.md](SECURITY.md) for how, and how to check.
 
 ## Use it
 
 1. Open `dist/groupchatter.html` in a current browser. It works with the wifi off.
-2. Click **See the sample chat** to look around, or **Make yours** and follow the steps for Mac or Windows.
+2. Click **See the sample chat** to look around, or **Use my own chat** and follow the steps for Mac or Windows.
 3. When you're done, hit **Erase everything**, then delete the copy of `chat.db` you made.
 
-`dist/preview.html` is the same app with made-up chats only and no way to add a file. Use it to show people.
+Messages only saves phone numbers, so to see names, add your contacts too: a vCard export from the Mac Contacts app, or the file starting `31bb7ba8` from an iPhone backup. You can add it any time, or type names in by hand. It's read on your computer like everything else.
+
+`dist/online.html` is the same app built to be hosted as a page on claude.ai. It opens real Messages files too, still in the visitor's own browser. The single file has stronger locks, see [SECURITY.md](SECURITY.md).
+
+The repo and the single file are still called GroupChatter. The name people see on the page is "A field guide to your iMessage group chat".
 
 ## What you need
 

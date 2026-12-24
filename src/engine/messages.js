@@ -17,7 +17,7 @@ const PD_MESSAGES = (() => {
   function handleKey(id) {
     const s = String(id || '').trim().toLowerCase();
     if (s.includes('@')) return s;
-    const d = s.replace(/\D/g, '');
+    const d = s.replace(/\D/g, '').replace(/^0+/, '');   // 020 7946 0000 and +44 20 7946 0000 are one phone
     return d.length >= 7 ? d.slice(-10) : s;
   }
 
@@ -29,21 +29,52 @@ const PD_MESSAGES = (() => {
     return d.length >= 4 ? 'Number ending ' + d.slice(-4) : 'Unknown';
   }
 
-  function parseVcards(text) {
-    const names = new Map();
+  /* Who owns which number. People save numbers without an area or country code, so a short
+   * number (7 to 9 digits) also matches the end of a longer one, unless two people share it. */
+  function nameBook() {
+    const exact = new Map(), short = new Map();
+    return {
+      get size() { return exact.size; },
+      add(id, name) {
+        const k = handleKey(id), n = String(name || '').trim().slice(0, 60);
+        if (!n || (!k.includes('@') && !/^\d{7,}$/.test(k))) return;
+        exact.set(k, n);
+        if (/^\d{7,9}$/.test(k)) short.set(k, short.has(k) && short.get(k) !== n ? null : n);
+      },
+      get(k) {
+        if (exact.has(k)) return exact.get(k);
+        if (/^\d{10}$/.test(k)) for (const len of [9, 8, 7]) { const n = short.get(k.slice(-len)); if (n) return n; }
+        return undefined;
+      }
+    };
+  }
+
+  // A contacts export from a Mac. Only names, phone numbers and emails are looked at.
+  function parseVcards(text, book) {
     const lines = String(text).replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
-    let fn = '', keys = [];
+    let fn = '', ids = [];
     for (const line of lines) {
       const c = line.indexOf(':');
       if (c < 0) continue;
       const field = line.slice(0, c).split(';')[0].replace(/^item\d+\./i, '').toUpperCase();
       const v = line.slice(c + 1).trim();
-      if (field === 'BEGIN') { fn = ''; keys = []; }
-      else if (field === 'FN') fn = v.replace(/\\([,;\\])/g, '$1').slice(0, 60);
-      else if (field === 'TEL' || field === 'EMAIL') keys.push(handleKey(v.replace(/^tel:/i, '')));
-      else if (field === 'END' && fn) for (const k of keys) names.set(k, fn);
+      if (field === 'BEGIN') { fn = ''; ids = []; }
+      else if (field === 'FN') fn = v.replace(/\\([,;\\])/g, '$1');
+      else if (field === 'TEL' || field === 'EMAIL') ids.push(v.replace(/^(tel|mailto):/i, ''));
+      else if (field === 'END') for (const id of ids) book.add(id, fn);
     }
-    return names;
+  }
+
+  // The contacts database inside an iPhone backup. Same rule: names, phone numbers and emails only.
+  function readAddressBook(db, book) {
+    if (!db.has('ABPerson') || !db.has('ABMultiValue')) return;
+    const names = new Map();
+    db.scan('ABPerson', ['ROWID', 'First', 'Last', 'Organization', 'Nickname'], ([id, first, last, org, nick]) => {
+      names.set(id, [first, last].filter(Boolean).join(' ') || org || nick || '');
+    });
+    db.scan('ABMultiValue', ['record_id', 'property', 'value'], ([who, kind, v]) => {
+      if ((kind === 3 || kind === 4) && v) book.add(v, names.get(who));   // 3 is a phone number, 4 is an email
+    });
   }
 
   /* Since macOS Ventura most messages keep their words in `attributedBody`, Apple's old
@@ -156,5 +187,5 @@ const PD_MESSAGES = (() => {
     }, room.ids);
   }
 
-  return { index, load, parseVcards, decodeBody, handleKey, mask, toMs, MAX_PEOPLE };
+  return { index, load, nameBook, parseVcards, readAddressBook, decodeBody, handleKey, mask, toMs, MAX_PEOPLE };
 })();

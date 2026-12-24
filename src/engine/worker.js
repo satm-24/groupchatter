@@ -3,18 +3,17 @@
  * Before anything else runs, every way out of this worker is removed. The page's own
  * security policy already blocks the network. This is a second lock on the same door. */
 (() => {
-  // The published preview has sample data only and runs without a separate worker.
-  const g = typeof PD_HOST === 'undefined' ? self : PD_HOST;
+  const g = self;
   const EXITS = ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'importScripts', 'indexedDB', 'caches',
     'BroadcastChannel', 'Worker', 'SharedWorker', 'RTCPeerConnection', 'Notification', 'cookieStore', 'fetchLater', 'eval', 'Function'];
-  if (g === self) for (const k of EXITS) {
+  for (const k of EXITS) {
     for (let o = g; o; o = Object.getPrototypeOf(o)) { try { delete o[k]; } catch (e) { /* locked by the browser */ } }
     try { Object.defineProperty(g, k, { value: undefined, writable: false, configurable: false }); } catch (e) { /* already gone */ }
   }
 
-  const rawPost = g === self ? g.postMessage.bind(g) : m => g.postMessage(m);
+  const rawPost = g.postMessage.bind(g);
   let S = null;
-  const fresh = () => ({ mode: 'gist', demo: false, now: Date.now(), db: null, idx: null, contacts: new Map(), rooms: [], room: null, chat: null, names: [] });
+  const fresh = () => ({ mode: 'gist', demo: false, now: Date.now(), db: null, idx: null, contacts: PD_MESSAGES.nameBook(), added: null, rooms: [], room: null, chat: null, names: [] });
   S = fresh();
 
   /* The exit gate. Everything leaving this worker passes through here, and any text that
@@ -22,7 +21,7 @@
    * Quotes pass only in Receipts mode. */
   const known = new Set();
   for (const s of PD_LEX.slang) { known.add(s.term); known.add(s.meaning); known.add(s.gen); }
-  const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
+  const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'names', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
     'sunny', 'hater', 'slang', 'formal', 'yap', 'night', 'start', 'kill', 'double', 'slow', 'fast', 'hype', 'caps', 'lurk', 'not-sqlite', 'damaged', 'encoding',
     'no-table', 'not-messages', 'empty', 'unknown', 'too-big', 'gate', 'probe', '']);
   const isEmoji = s => s.length <= 8 && /^[\p{Extended_Pictographic}\uFE0F\u200D]+$/u.test(s);
@@ -45,10 +44,23 @@
     const r = new FileReaderSync();
     return { size: f.size, readAt: (o, n) => new Uint8Array(r.readAsArrayBuffer(f.slice(o, o + n))) };
   };
-  function sendRooms() {
+  // Reads one contacts file into the name book. Says how many numbers and emails it added.
+  function addContacts(f, book) {
+    const before = book.size;
+    try {
+      const head = String.fromCharCode(...source(f).readAt(0, Math.min(15, f.size)));
+      if (head === 'SQLite format 3') PD_MESSAGES.readAddressBook(new PD_SQLITE.Database(source(f), null), book);
+      else PD_MESSAGES.parseVcards(new FileReaderSync().readAsText(f), book);
+    } catch (e) { /* A bad contacts file only costs you the names. */ }
+    return book.size - before;
+  }
+  function sendRooms(at) {
     const list = S.rooms.slice(0, 400);
     for (const r of list) { known.add(r.title); for (const p of r.people) known.add(p.name); }
-    send({ type: 'rooms', demo: S.demo, max: PD_MESSAGES.MAX_PEOPLE, rooms: list.map(r => ({
+    const all = new Map();
+    for (const r of S.rooms) if (!r.tooBig) for (const p of r.people) all.set(p.key, p.known);
+    const named = [...all.values()].filter(Boolean).length;
+    send({ type: 'rooms', demo: S.demo, at: at === undefined ? null : at, added: S.added, named, unnamed: all.size - named, max: PD_MESSAGES.MAX_PEOPLE, rooms: list.map(r => ({
       id: r.id, title: r.title, group: r.group, people: r.people.map(p => ({ name: p.name, known: p.known })), count: r.count, first: r.first, last: r.last, size: r.size, tooBig: r.tooBig })) });
   }
 
@@ -56,12 +68,25 @@
     demo(m) { S = fresh(); S.demo = true; S.mode = m.mode; S.now = m.now || Date.now(); S.rooms = PD_DEMO.rooms(S.now); sendRooms(); },
     async open(m) {
       S = fresh(); S.mode = m.mode;
-      if (m.contacts) S.contacts = PD_MESSAGES.parseVcards(new FileReaderSync().readAsText(m.contacts));
+      for (const f of m.contacts || []) S.added = (S.added || 0) + addContacts(f, S.contacts);
       S.db = new PD_SQLITE.Database(source(m.db), m.wal ? source(m.wal) : null);
       S.idx = PD_MESSAGES.index(S.db, S.contacts);
       S.rooms = S.idx.rooms;
       if (!S.rooms.length) { send({ type: 'error', code: 'empty' }); return; }
       sendRooms();
+    },
+    // Contacts added after the chats were opened. The last file in the list is the new one.
+    names(m) {
+      if (!S.db) return;
+      const book = PD_MESSAGES.nameBook(); let n = 0;
+      for (const f of m.contacts) n = addContacts(f, book);
+      send({ type: 'names', n });
+      if (!n) return;
+      // Names can fold two rows of the same person into one chat, so find the open chat again by its first text.
+      const mark = S.room ? S.room.ids[0] : null;
+      S.contacts = book; S.added = book.size; S.room = S.chat = null;
+      S.idx = PD_MESSAGES.index(S.db, S.contacts); S.rooms = S.idx.rooms;
+      sendRooms(mark === null ? undefined : S.rooms.findIndex(r => r.ids.includes(mark)));
     },
     pick(m) {
       const room = S.rooms.find(r => r.id === m.room);
@@ -78,7 +103,7 @@
       for (const p of room.people) known.add(p.name);
       known.add('You');
       S.chat = c.done(['You', ...room.people.map(p => p.name)]);
-      send({ type: 'ready', room: room.id, n: S.chat.n, first: S.chat.n ? S.chat.T[0] : null, last: S.chat.n ? S.chat.T[S.chat.n - 1] : null, names: S.chat.names });
+      send({ type: 'ready', room: room.id, n: S.chat.n, first: S.chat.n ? S.chat.T[0] : null, last: S.chat.n ? S.chat.T[S.chat.n - 1] : null, names: S.chat.names, known: [true, ...room.people.map(p => !!p.known)] });
     },
     report(m) { if (S.chat) send({ type: 'report', seq: m.seq, report: PD_ANALYZE.report(S.chat, m.from, m.to) }); },
     overlap() {

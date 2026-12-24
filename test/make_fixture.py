@@ -4,7 +4,7 @@ import os, random, shutil, sqlite3, struct, sys, time
 out = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 6000
 os.makedirs(out, exist_ok=True)
 live = os.path.join(out, "live.db")
-OURS = ['live.db', 'live.db-wal', 'live.db-shm', 'chat.db', 'chat.db-wal', 'contacts.vcf', 'notes.txt', 'fixture.txt']
+OURS = ['live.db', 'live.db-wal', 'live.db-shm', 'chat.db', 'chat.db-wal', 'contacts.vcf', '31bb7ba8914766d4ba40d6dfb6113c8b614be442', 'notes.txt', 'fixture.txt']
 if os.listdir(out) and not os.path.exists(os.path.join(out, 'fixture.txt')): sys.exit('That folder already has files in it. Pick an empty one.')
 for f in OURS:
     if os.path.exists(os.path.join(out, f)): os.remove(os.path.join(out, f))
@@ -53,6 +53,16 @@ for i in range(N):
 db.commit()
 shutil.copy(live, os.path.join(out, "chat.db")); shutil.copy(live + "-wal", os.path.join(out, "chat.db-wal"))
 open(os.path.join(out, "contacts.vcf"), "w").write("BEGIN:VCARD\nVERSION:3.0\nFN:Priya N\nTEL;type=CELL:(415) 555-0101\nEND:VCARD\nBEGIN:VCARD\nFN:Theo\nitem1.TEL:+1 415 555 0103\nEND:VCARD\nBEGIN:VCARD\nFN:Bea <img src=x onerror=alert(1)>\nEMAIL:Bea@Example.com\nEND:VCARD\n")
+# The contacts database as it sits in an iPhone backup. Dee is saved without an area code.
+ab = sqlite3.connect(os.path.join(out, "31bb7ba8914766d4ba40d6dfb6113c8b614be442"))
+ab.executescript("""
+CREATE TABLE ABPerson (ROWID INTEGER PRIMARY KEY AUTOINCREMENT, First TEXT, Last TEXT, Middle TEXT, FirstPhonetic TEXT, MiddlePhonetic TEXT, LastPhonetic TEXT, Organization TEXT, Department TEXT, Note TEXT, Kind INTEGER, Birthday TEXT, JobTitle TEXT, Nickname TEXT);
+CREATE TABLE ABMultiValue (UID INTEGER PRIMARY KEY, record_id INTEGER, property INTEGER, identifier INTEGER, label INTEGER, value TEXT);
+""")
+for first, last, org, vals in [("Priya", "N", None, [(3, "(415) 555-0101"), (5, None)]), ("Dee", None, None, [(3, "555-0102")]), (None, None, "Theo's Tacos", [(3, "+1 415 555 0103")]), ("Bea", "B", None, [(4, "Bea@Example.com"), (22, "http://secret.person")])]:
+    who = ab.execute("INSERT INTO ABPerson(First,Last,Organization,Note) VALUES(?,?,?,?)", (first, last, org, "PRIVATENOTE")).lastrowid
+    for prop, v in vals: ab.execute("INSERT INTO ABMultiValue(record_id,property,value) VALUES(?,?,?)", (who, prop, v))
+ab.commit(); ab.close()
 print("sqlite truth", {r[0]: r[1] for r in c.execute("SELECT chat_id,count(*) FROM chat_message_join GROUP BY 1")}, "max", c.execute("SELECT max(ROWID) FROM message").fetchone()[0])
 open(os.path.join(out, "notes.txt"), "w").write("not a database, just a text file " * 20)
 db.close()

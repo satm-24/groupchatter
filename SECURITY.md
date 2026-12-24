@@ -17,6 +17,16 @@ No outside firm has audited this. Everything below is our own work and our own t
 | A broken or hostile file | The reader has size and depth limits and stops when something looks wrong. It can't write to your file. | `test/engine.test.mjs` |
 | Copying to a spreadsheet | Names that could run as a formula are made harmless first. | `cell` in `src/ui/book.js` |
 
+## The online page is locked differently
+
+`dist/online.html` is the copy hosted on claude.ai. Files are still opened in the visitor's browser and never uploaded, and the same sealed reader and exit gate are used. Three things are weaker than in the single file:
+
+- **Scripts aren't checked by fingerprint.** claude.ai adds its own scripts to the page, so we can't limit it to only ours.
+- **The outer frame belongs to claude.ai.** We rely on its frame to stop new tabs and to stop the page being moved elsewhere.
+- **Comments are saved by claude.ai.** They can include the part of the page they point to, so don't comment on your own guide.
+
+If any of that matters to you, use the single file with the wifi off.
+
 ## The three settings
 
 | | Just the numbers | The gist (default) | Receipts |
@@ -30,9 +40,11 @@ Receipts blanks out phone numbers, emails and links, and skips texts about illne
 ## What we tested
 
 - **Leak test.** 32 ways to send data out, tried from inside the running app with a listener waiting. On an ordinary page 29 of the 32 arrived. From GroupChatter, none did. Ten more tries from inside the sealed reader and four ways of moving the page elsewhere also failed.
-- **Import test.** A fake Messages file with marker text in every message, run in all three settings. In the first two, no message text appeared anywhere on the page.
+- **Import test.** A fake Messages file with marker text in every message, run in all three settings on both the single file and the online page. In the first two, no message text appeared anywhere on the page.
 
-Both ran in Chromium only.
+- **Online page.** The 32-way leak test covers the single file only. For the online page we ran the 11 tries built into the privacy page, in a test copy of the claude.ai viewer. All 11 were blocked.
+
+All of it ran in Chromium only.
 
 ## What this can't protect you from
 

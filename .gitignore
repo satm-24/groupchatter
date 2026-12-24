@@ -4,6 +4,8 @@
 *.db-shm
 *.vcf
 3d0d7e5f*
+31bb7ba8*
+*.sqlitedb
 # Samples from another project, see README
 test/typedstream/
 .DS_Store
