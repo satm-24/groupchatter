@@ -12,8 +12,8 @@ const PD_DEMO = (() => {
     neg: ["my manager is so annoying today", "i hate it here", "that movie was mid", "this traffic is the worst 🙄", "ugh i'm so tired", "ngl that place sucks now", "worst coffee of my life", "i'm annoyed again", "the train is late AGAIN", "this group project is a disaster"],
     slang: ["bffr rn", "lowkey obsessed no cap", "it's giving unemployed", "he's so delulu it's crazy", "i'm cooked for this exam", "the rizz was not there", "she left no crumbs fr", "he's yapping again", "that's kinda sus ngl", "crashing out over a parking ticket", "ok unc", "minus 1000 aura", "locked in at the library", "this playlist is bussin", "go touch grass bestie"],
     laugh: ["LMAOOO", "i'm dead 💀", "crying 😭😭", "lmao stop", "hahaha what", "i'm screaming", "💀💀💀"],
-    joke: ["i just waved back at someone who was not waving at me", "my smart fridge knows too much about me", "accidentally replied all with a meme", "my dog has more plans than me this weekend", "i brought a salad to a hot dog contest", "the barista wrote 'Gary' on my cup. i am not Gary", "i told my dentist 'you too'", "wore two different shoes to work and nobody said anything"],
-    chat: ["did you see the game", "i left my charger at yours", "just got home", "what's the wifi there", "ok wait that makes sense", "send the pic", "who has the spotify link", "i'm at the store do we need anything", "same time as last week?", "k i'll bring chips", "my flight lands at 6", "ordering now", "what are you wearing"],
+    joke: ["i just waved back at someone who was not waving at me", "my smart fridge knows too much about me", "accidentally replied all with a meme", "my dog has more plans than me this weekend", "i brought a salad to a hot dog contest", "the barista wrote 'Gary' on my cup. i am not Gary", "i told my dentist 'you too'", "wore two different shoes to work and nobody said anything", "i tried to push a door that said pull for a full minute", "my horoscope just said no", "i have been on mute this entire time", "a pigeon looked at me with pity", "i waved at a mannequin", "i got lost in an ikea and i think i live here now", "the self checkout asked if i was ok", "my uber driver unfollowed me", "i clapped when the plane landed. i was at a movie", "i lost a staring contest with a painting"],
+    chat: ["did you see the game", "i left my charger at yours", "just got home", "what's the wifi there", "ok wait that makes sense", "send the pic", "who has the spotify link", "i'm at the store do we need anything", "same time as last week?", "k i'll bring chips", "my flight lands at 6", "ordering now", "what are you wearing", "sounds about right", "wait who is that", "it closes at 9", "i can drive", "we need a bigger table", "tell him i said hi", "did anyone water the plant", "that was my umbrella", "is this the good one or the bad one", "i think i saw your cousin", "they moved it to thursday", "bring a jacket", "whose hoodie is this", "the link expired", "just parked", "table for six?", "which exit is it", "my phone is at 4 percent", "ok but who asked him", "the plant is dead", "it's on the counter", "i found your sunglasses", "he brought a guitar", "we are out of ice", "did you get the tickets", "the elevator is broken again", "i'm wearing the bad shoes", "the neighbors are doing karaoke", "who is bringing the speaker"],
     caps: ["WHAT", "NO WAY SHE SAID THAT", "STOP IT RIGHT NOW", "I CANNOT BELIEVE THIS"]
   };
   const M = {
@@ -35,20 +35,36 @@ const PD_DEMO = (() => {
     caps: ["CALL YOUR MOTHER", "WHY IS IT ALL CAPITALS", "HAPPY BIRTHDAY"]
   };
 
+  // Things only this person says. Most of what the guide notices about someone comes from here.
+  const OWN = {
+    You: ["send the pic", "wait what", "who has my charger", "justice for the lasagna", "ok i looked it up and i was right", "i'm at work pretending to be in a meeting", "wait what happened", "guess what"],
+    Priya: ["hello??", "?", "ok i made a spreadsheet", "please fill out the spreadsheet", "that's in the spreadsheet", "i already booked the airport parking", "love you guys", "who hasn't voted in the poll", "thanks for coming everyone!", "it's on the shared calendar"],
+    Marcus: ["running late", "5 min away", "just woke up", "on my way for real this time", "my bad", "i'm at the gym", "leg day", "skipped the gym again", "what time was it again", "almost there, had to turn around"],
+    Theo: ["starving", "is anyone awake", "someone order pizza", "i ate your leftovers", "my bad i fell asleep", "*their", "broke until friday", "we don't talk about the lasagna", "it wasn't my fault about the lasagna", "just made ramen at 2 am", "can't sleep"],
+    Bea: ["the dog says hi", "look at this dog i met", "good morning!!!", "proud of you!!", "miss you guys!", "sooooo cute", "drink some water", "love you guys!!", "thank you!!", "my dog has a birthday party saturday"],
+    Dani: ["my boss emailed me at 6 am", "another meeting that could have been nothing", "i hate it here", "what the hell", "are you kidding me", "work is eating me alive", "damn", "whatever", "he said per my last email", "my coworker microwaved fish"],
+    Kofi: ["ok", "nice", "same", "good game", "sure", "is it raining there", "looks like rain", "playoffs start tonight", "the train is fine actually"],
+    Mom: ["Good morning!", "Did you eat dinner?", "Love you guys.", "Wear a coat.", "The dog says hello.", "It is freezing out there.", "Thank you sweetheart!", "Call me when you land.", "I saw a coat you would like."],
+    Dad: ["It is going to rain.", "Traffic was not bad.", "Where did you find parking?", "Took the back roads.", "Snow by Thursday.", "Your mother is asleep.", "The gutters look good.", "Who touched the thermostat?"],
+    'Grandma Lou': ["Good night!", "Thank you!", "?", "Hello?", "I am in bed.", "The cat is on the phone.", "Happy birthday!", "What is a venmo?"],
+    Nate: ["wait what", "broke until payday", "can someone venmo me", "my ex just liked my story", "shit my bad", "i have an exam in 20 minutes", "tell mom i'm asleep", "just woke up", "did mom see that"]
+  };
+
   // talk: how much they text. The rest are relative weights for what they say.
   const cast = {
-    You:    { set: Z, talk: 1.0, w: { plan: 5, maybe: 2, cancel: 2, down: 4, pos: 9, neg: 6, slang: 8, joke: 7, chat: 34, caps: 1 }, peak: 20, late: .05, tap: .16, wait: 6 },
-    Priya:  { set: Z, talk: 1.55, w: { plan: 13, maybe: 2, cancel: .4, down: 6, pos: 13, neg: 4, slang: 6, joke: 5, chat: 34, caps: 2 }, peak: 18, late: .02, tap: .26, wait: 2 },
-    Marcus: { set: Z, talk: .95, w: { plan: 2, maybe: 11, cancel: 2, down: 2, pos: 5, neg: 8, slang: 10, joke: 6, chat: 32, caps: .5 }, peak: 21, late: .09, tap: .10, wait: 21 },
-    Theo:   { set: Z, talk: .85, w: { plan: 4, maybe: 3, cancel: 7, down: 5, pos: 7, neg: 5, slang: 20, joke: 17, chat: 26, caps: 1 }, peak: 23, late: .24, tap: .08, wait: 13 },
-    Bea:    { set: M, talk: 1.15, w: { plan: 4, maybe: 2, cancel: 1, down: 4, pos: 22, neg: 2, slang: 6, joke: 6, chat: 30, caps: 1 }, peak: 14, late: .01, tap: .38, wait: 5 },
-    Dani:   { set: Z, talk: .8, w: { plan: 2, maybe: 3, cancel: 3, down: 3, pos: 4, neg: 26, slang: 12, joke: 7, chat: 26, caps: 5 }, peak: 16, late: .06, tap: .07, wait: 9 },
-    Kofi:   { set: M, talk: .32, w: { plan: 3, maybe: 2, cancel: 1, down: 12, pos: 8, neg: 2, slang: 5, joke: 8, chat: 36, caps: 0 }, peak: 12, late: .01, tap: .22, wait: 48 },
-    Mom:    { set: X, talk: 1.5, w: { plan: 9, maybe: 2, cancel: 1, down: 5, pos: 20, neg: 3, slang: 3, joke: 5, chat: 40, caps: 1 }, peak: 9, late: 0, tap: .2, wait: 12 },
-    Dad:    { set: X, talk: .6, w: { plan: 4, maybe: 8, cancel: 3, down: 3, pos: 6, neg: 9, slang: 6, joke: 12, chat: 34, caps: 5 }, peak: 7, late: 0, tap: .1, wait: 70 },
-    'Grandma Lou': { set: X, talk: .55, w: { plan: 4, maybe: 3, cancel: 4, down: 5, pos: 30, neg: 3, slang: 12, joke: 9, chat: 24, caps: 6 }, peak: 6, late: 0, tap: .05, wait: 160 },
-    Nate:   { set: Z, talk: .7, w: { plan: 2, maybe: 9, cancel: 5, down: 4, pos: 5, neg: 8, slang: 22, joke: 10, chat: 26, caps: 1 }, peak: 22, late: .15, tap: .12, wait: 40 }
+    You:    { set: Z, talk: 1.0, w: { own: 8, plan: 5, maybe: 2, cancel: 2, down: 4, pos: 9, neg: 6, slang: 8, joke: 7, chat: 34, caps: 1 }, peak: 20, late: .05, tap: .16, wait: 6 },
+    Priya:  { set: Z, talk: 1.55, w: { own: 12, plan: 13, maybe: 2, cancel: .4, down: 6, pos: 13, neg: 4, slang: 6, joke: 5, chat: 34, caps: 2 }, peak: 18, late: .02, tap: .26, wait: 2 },
+    Marcus: { set: Z, talk: .95, w: { own: 14, plan: 2, maybe: 11, cancel: 2, down: 2, pos: 5, neg: 8, slang: 10, joke: 6, chat: 32, caps: .5 }, peak: 21, late: .09, tap: .10, wait: 21 },
+    Theo:   { set: Z, talk: .85, w: { own: 15, plan: 4, maybe: 3, cancel: 7, down: 5, pos: 7, neg: 5, slang: 20, joke: 17, chat: 26, caps: 1 }, peak: 23, late: .24, tap: .08, wait: 13 },
+    Bea:    { set: M, talk: 1.15, w: { own: 14, plan: 4, maybe: 2, cancel: 1, down: 4, pos: 22, neg: 2, slang: 6, joke: 6, chat: 30, caps: 1 }, peak: 14, late: .01, tap: .38, wait: 5 },
+    Dani:   { set: Z, talk: .8, w: { own: 14, plan: 2, maybe: 3, cancel: 3, down: 3, pos: 4, neg: 26, slang: 12, joke: 7, chat: 26, caps: 5 }, peak: 16, late: .06, tap: .07, wait: 9 },
+    Kofi:   { set: M, talk: .32, w: { own: 16, plan: 3, maybe: 2, cancel: 1, down: 12, pos: 8, neg: 2, slang: 5, joke: 8, chat: 36, caps: 0 }, peak: 12, late: .01, tap: .22, wait: 48 },
+    Mom:    { set: X, talk: 1.5, w: { own: 12, plan: 9, maybe: 2, cancel: 1, down: 5, pos: 20, neg: 3, slang: 3, joke: 5, chat: 40, caps: 1 }, peak: 9, late: 0, tap: .2, wait: 12 },
+    Dad:    { set: X, talk: .6, w: { own: 14, plan: 4, maybe: 8, cancel: 3, down: 3, pos: 6, neg: 9, slang: 6, joke: 12, chat: 34, caps: 5 }, peak: 7, late: 0, tap: .1, wait: 70 },
+    'Grandma Lou': { set: X, talk: .55, w: { own: 14, plan: 4, maybe: 3, cancel: 4, down: 5, pos: 30, neg: 3, slang: 12, joke: 9, chat: 24, caps: 6 }, peak: 6, late: 0, tap: .05, wait: 160 },
+    Nate:   { set: Z, talk: .7, w: { own: 14, plan: 2, maybe: 9, cancel: 5, down: 4, pos: 5, neg: 8, slang: 22, joke: 10, chat: 26, caps: 1 }, peak: 22, late: .15, tap: .12, wait: 40 }
   };
+  for (const k in cast) cast[k].own = OWN[k];
   const extra = (o) => ({ ...cast.You, ...o });
   Object.assign(cast, {
     Ines: extra({ talk: .7, set: Z, peak: 19 }), Jules: extra({ talk: .5, set: M, peak: 12, wait: 30 }), Omar: extra({ talk: .6, set: M, peak: 17, late: .03 }),
@@ -72,7 +88,7 @@ const PD_DEMO = (() => {
     const weighted = ws => { let s = 0; for (const w of ws) s += w; let x = r() * s; for (let i = 0; i < ws.length; i++) if ((x -= ws[i]) <= 0) return i; return ws.length - 1; };
     const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
     let id = 0;
-    const say = (who, kind, t) => { const g = 'd' + c.seed + '-' + id++; out.push({ t, who, text: pick(P[who].set[kind]), tap: 0, target: null, guid: g, media: false }); return g; };
+    const say = (who, kind, t) => { const g = 'd' + c.seed + '-' + id++; out.push({ t, who, text: pick(kind === 'own' ? P[who].own : P[who].set[kind]), tap: 0, target: null, guid: g, media: false }); return g; };
     for (let d = c.days; d >= 0; d--) {
       const day = new Date(day0); day.setDate(day.getDate() - d);
       const weekend = [0, 5, 6].includes(day.getDay()), season = 1 + .45 * Math.sin((day.getMonth() - 3) / 12 * 6.283) + (day.getMonth() === 11 ? .35 : 0);

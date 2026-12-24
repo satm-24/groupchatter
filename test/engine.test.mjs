@@ -76,7 +76,11 @@ for (const mode of ['numbers', 'gist']) await ok(`${mode}: no message text ever 
   await w.call({ type: 'pick', room: club.id }); const rep = (await w.call(REPORT))[0]; await w.call({ type: 'overlap' });
   assert.equal(rep.type, 'report'); assert.ok(rep.report.total > 2500);
   const all = JSON.stringify(w.sent); const hit = all.indexOf('0199'); if (hit > 0) console.log('      digits 0199 seen inside:', all.slice(hit - 14, hit + 14));
-  for (const s of ['CANARY', 'tacos', 'secret.person', 'Mission', 'grandpa', '555 0199']) assert.ok(!all.includes(s), 'leaked ' + s + ' in ' + all.slice(all.indexOf(s) - 40, all.indexOf(s) + 40));
+  // Single words from our own list may show ("tacos"), but only as that exact word, never with what was around it.
+  const L = JSON.parse(vm.runInContext('JSON.stringify([...PD_LEX.slang.flatMap(s => [s.term, s.meaning]), ...PD_LEX.said.map(s => s.term)])', w.g));
+  for (const v of rep.report.vocab) { assert.ok(!('text' in v) && !v.quotes.length && L.includes(v.term)); }
+  if (mode === 'gist') assert.ok(rep.report.vocab.some(v => v.term === 'tacos')); else assert.equal(rep.report.vocab.length, 0);
+  for (const s of ['CANARY', 'for tacos', 'for supper', 'secret.person', 'Mission', 'grandpa', '555 0199']) assert.ok(!all.includes(s), 'leaked ' + s + ' in ' + all.slice(all.indexOf(s) - 40, all.indexOf(s) + 40));
   if (mode === 'numbers') { assert.equal(rep.report.people[0].plans, 0); assert.ok(rep.report.awards.find(a => a.id === 'maybe').locked); }
 });
 await ok('numbers: the word columns are never requested', async () => {
@@ -87,6 +91,24 @@ await ok('numbers: the word columns are never requested', async () => {
 await ok('receipts: quotes appear, private details do not', async () => {
   const w = boot(); const [r] = await open(w, 'receipts'); await w.call({ type: 'pick', room: r.rooms.find(x => x.title === 'Canary Club').id }); await w.call(REPORT);
   const all = JSON.stringify(w.sent); assert.ok(all.includes('CANARY')); for (const s of ['555 0199', 'secret.person', '1200 Mission', 'grandpa']) assert.ok(!all.includes(s), 'leaked ' + s);
+});
+await ok('receipts: finds the chat\'s own phrases, whole, and gist never has them', async () => {
+  for (const mode of ['receipts', 'gist']) {
+    const w = boot(); await w.call({ type: 'demo', mode }); await w.call({ type: 'pick', room: 0 }); const { vocab } = (await w.call(REPORT))[0].report, own = vocab.filter(v => v.own);
+    if (mode === 'gist') { assert.equal(own.length, 0); continue; }
+    const text = own.map(v => v.text); assert.ok(text.some(t => t.includes('lasagna')), text.join(', ')); assert.ok(own.every(v => v.n >= 3 && v.by.reduce((a, b) => a + b) === v.n));
+  }
+});
+await ok('a private detail said over and over is not turned into a phrase', () => {
+  const w = boot(); w.g.N = 40; vm.runInContext(`{ const c = PD_ANALYZE.collector('receipts'); for (let i = 0; i < N; i++) c.add({ t: 1.7e12 + i * 864e5, who: i % 2, guid: 'g' + i, tap: 0, media: false,
+    text: ['my password is hunter two', 'mail bob.secret@example.com please', 'come to 1200 Mission Street', 'the biopsy results again', 'the green couch forever'][i % 5] });
+    self.OUT = JSON.stringify(PD_ANALYZE.report(c.done(['You', 'Al']), 0, 2e12)); }`, w.g);
+  assert.ok(w.g.OUT.includes('green couch')); for (const s of ['hunter', 'secret', 'example', 'mission', 'Mission', 'biopsy']) assert.ok(!w.g.OUT.includes(s), 'leaked ' + s);
+});
+await ok('notices the small habits', () => {
+  const w = boot(); const H = 36e5, say = [[0, 0, "who's down for ramen tonight"], [1, 60e3, 'bet'], [0, 2 * 60e3, "actually i can't make it"], [1, 3 * 60e3, '?'], [1, 4 * 60e3, 'lmaooo'], [0, 5 * 60e3, '*their'], [0, 6 * 60e3, 'is anyone coming?'], [1, 9 * H, 'sorry my bad, i fell asleep']];
+  w.g.SAY = JSON.stringify(say); vm.runInContext(`{ const c = PD_ANALYZE.collector('gist'); JSON.parse(SAY).forEach(([who, t, text], i) => c.add({ t: 1.7e12 + t, who, text, guid: 'g' + i, tap: 0, media: false })); self.OUT = JSON.stringify(PD_ANALYZE.report(c.done(['You', 'Al']), 0, 2e12)); }`, w.g);
+  const [you, al] = JSON.parse(w.g.OUT).people; assert.deepEqual([you.plans, you.planYes, you.ownCancel, you.fixes, you.hung], [1, 1, 1, 1, 1]); assert.deepEqual([al.nudges, al.ownLaugh, al.sorry, al.topics[1], al.longest.n, al.run.n], [1, 1, 1, 1, 6, 2]);
 });
 await ok('the exit gate stops unknown text', async () => {
   const w = boot(); await w.call({ type: 'demo', mode: 'gist' });

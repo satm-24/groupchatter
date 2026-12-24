@@ -105,3 +105,38 @@ function standings(rows, A) {
   const vals = rows.map(r => r.score === null ? 0 : r.score), max = Math.max(...vals.map(Math.abs)) || 1;
   return h('div', { class: 'standings' }, h('p', {}, A.unit), h('ul', { class: 'bars' }, rows.slice(0, 6).map((r, i) => h('li', { class: i ? '' : 'on' }, h('span', { class: 'n' }, nm(r.who)), h('span', { class: 'bar', css: { width: Math.max(1, Math.max(0, vals[i]) / max * 100).toFixed(1) + '%' } }), h('span', { class: 'v' }, r.score === null ? 'n/a' : A.v(r))))));
 }
+
+/* The word cloud. The biggest word goes in the middle, and each one after it walks outward in a
+ * widening oval until it finds a gap. Same words in, same picture out. */
+function cloud(list, count, on, owned, onPick) {
+  const phone = innerWidth < 560, W = phone ? 380 : 760, H = phone ? 500 : 590, g = h('canvas').getContext('2d');
+  const top = count(list[0]), low = count(list[list.length - 1]), lo = phone ? 18 : 20, font = (z, own) => own ? `italic 500 ${z}px Vollkorn, Georgia, serif` : `800 ${z}px Vollkorn, Georgia, serif`;
+  const size = (n, hi) => lo + (hi - lo) * ((n - low) / Math.max(1, top - low)) ** .85;
+  let best = [];
+  for (let hi = phone ? 76 : 128; hi > lo; hi *= .9) {
+    const put = [];
+    for (const v of list) {
+      const own = owned(v), text = wordOf(v); let z = top === low ? Math.min(hi, 40) : size(count(v), hi);
+      g.font = font(100, own); const m = g.measureText(text); z = Math.min(z, W * .62 / (m.width / 100));
+      const w = m.width * z / 100, up = m.actualBoundingBoxAscent * z / 100, down = m.actualBoundingBoxDescent * z / 100, padX = 7, padY = 5;
+      for (let k = 0; k < 2600; k++) {
+        const a = k * .23, r = 2.1 * Math.sqrt(k) * 2.4, x = W / 2 + r * Math.cos(a) * (W / H) - w / 2, y = H / 2 + r * Math.sin(a) + (up - down) / 2;
+        const box = [x - padX, y - up - padY, x + w + padX, y + down + padY];
+        if (box[0] < 0 || box[1] < 0 || box[2] > W || box[3] > H || put.some(q => q.box[0] < box[2] && q.box[2] > box[0] && q.box[1] < box[3] && q.box[3] > box[1])) continue;
+        put.push({ v, own, z, x, y, box, text }); break;
+      }
+    }
+    if (put.length > best.length) best = put;
+    // Losing a couple of the smallest words is worth it to keep the big ones big.
+    if (put.length >= list.length * .92) break;
+  }
+  const y0 = Math.min(...best.map(q => q.box[1])), y1 = Math.max(...best.map(q => q.box[3]));
+  return s('svg', { viewBox: `0 ${y0.toFixed(0)} ${W} ${(y1 - y0).toFixed(0)}`, class: 'cloud', role: 'group', 'aria-label': 'Word cloud. Bigger words come up more.' }, best.map(q => {
+    const act = () => onPick(q.v.id), sel = q.v.id === on;
+    const e = s('g', { role: 'button', tabindex: 0, class: q.own ? 'own' : '', 'aria-pressed': String(sel), 'aria-label': `${q.text}, ${plural(count(q.v), 'time')}`, 'data-k': 'word' + q.v.id },
+      s('rect', { x: q.box[0].toFixed(1), y: q.box[1].toFixed(1), width: (q.box[2] - q.box[0]).toFixed(1), height: (q.box[3] - q.box[1]).toFixed(1), rx: 5 }),
+      s('text', { x: q.x.toFixed(1), y: q.y.toFixed(1), 'font-size': q.z.toFixed(1) }, q.text));
+    e.addEventListener('click', act); e.addEventListener('keydown', k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); act(); } });
+    return e;
+  }));
+}

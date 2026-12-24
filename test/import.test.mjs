@@ -4,10 +4,15 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), fx = process.argv[2], at = build => 'file://' + join(root, 'dist', build);
 // The single file runs inside a locked frame. The online page doesn't, because claude.ai puts it in one.
 const inside = p => p.frames()[1] || p.mainFrame();
+// The only words The gist may show: the ones on the lists in lexicon.js.
+const sandbox = vm.createContext({}); vm.runInContext(readFileSync(join(root, 'src/engine/lexicon.js'), 'utf8') + ';globalThis.LISTED = [...PD_LEX.slang, ...PD_LEX.said].map(x => x.term);', sandbox);
+const LISTED = new Set(sandbox.LISTED);
 let bad = 0; const check = (ok, t) => { console.log(ok ? '  ok ' : '  FAIL', t); if (!ok) bad++; };
 const b = await chromium.launch();
 async function fresh(build) {
@@ -31,7 +36,11 @@ async function mode(m, build) {
   const text = await f.locator('#book').innerText();
   check(all.includes('Bea &lt;img src=x onerror=alert(1)&gt;') && !log.alerts && !(await f.locator('img').count()), T + 'a booby-trapped contact name is shown as plain text');
   const priv = ['555 0199', '5550199', 'secret.person', 'Mission Street', 'grandpa', 'CANARYLONG'].filter(x => all.includes(x)); check(!priv.length, T + 'no phone number, email, address or heavy topic on the page ' + priv);
-  if (m === 'receipts') check(/<blockquote/.test(all), T + 'quotes appear'); else check(!/CANARY\d|for tacos|like to come for supper\?|just got home/.test(all) && !/<blockquote/.test(all), T + 'not one text appears anywhere');
+  if (m === 'receipts') check(/<blockquote/.test(all), T + 'quotes appear'); else {
+    check(!/CANARY\d|for tacos|like to come for supper\?|make it anymore something|number is|hate it here, this/.test(all) && !/<blockquote/.test(all) && (m === 'gist' || !/just got home/.test(all)), T + 'not one text appears anywhere');
+    const shown = await f.evaluate(() => [...document.querySelectorAll('.cloud text, .sigs .t, .call .t')].map(x => x.textContent)), odd = shown.filter(x => !LISTED.has(x));
+    check(!odd.length && (m === 'numbers' ? !shown.length : shown.length > 3), T + 'every word in the cloud is from our own list ' + odd);
+  }
   if (m === 'numbers') check(/words were never opened/.test(text), T + 'mood and slang are locked');
   await f.click('.cards th button >> text=Texts'); check(!log.errors.length && !log.asked.length, T + 'no errors, no outside requests ' + log.errors.concat(log.asked));
   await f.selectOption('[data-k=names]', 'hidden'); await p.waitForTimeout(200); const hid = await f.evaluate(() => document.getElementById('app').innerHTML); check(!/Priya|Theo|Bea /.test(hid), T + 'Names hidden removes every name');

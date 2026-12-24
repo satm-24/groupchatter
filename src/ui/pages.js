@@ -51,7 +51,7 @@ function home() {
         h('div', {}, h('h3', {}, 'Superlatives'), h('p', {}, 'Most likely to cancel. Class clown. Certified hater. Guess who won first, then see the proof.')),
         h('div', {}, h('h3', {}, 'Who flocks together'), h('p', {}, 'A map of who answers who, plus the other group chats you share.')),
         h('div', {}, h('h3', {}, 'Field notes'), h('p', {}, 'Every number behind it, for any dates you pick. Sort it, or copy it into a spreadsheet.'))),
-      h('p', { class: 'lead', css: { 'margin-top': '34px' } }, 'It speaks Gen Z ("bet", "wyd", "no cap"), millennial ("adulting", "lol") and grandma ("Love, Mom").'))),
+      h('p', { class: 'lead', css: { 'margin-top': '34px' } }, 'There\'s also a word cloud of what gets said, and a few things we noticed about each person that they may want to dispute.'))),
     h('section', { class: 'pine page' }, h('div', { class: 'wrap' }, h('h2', {}, 'You decide how close it looks'), h('p', { class: 'lead' }, 'Pick one before you open your chat. All three run on your computer and nowhere else.'),
       h('div', { class: 'trio' }, Object.entries(MODES).map(([k, m]) => h('div', {}, viewPic(k), h('h3', {}, m.name + (k === 'gist' ? ' (our pick)' : '')), h('p', {}, m.far)))),
       h('div', { class: 'row', css: { 'margin-top': '36px' } }, h('button', { class: 'btn', type: 'button', onclick: () => go('safety') }, 'See exactly how it stays private'))))
@@ -158,7 +158,7 @@ function importer() {
 /* ---------- safety ---------- */
 const PROMISES = [
   ['Your chats never leave your computer', 'Your browser blocks this page from contacting any website. Your file is opened where it is, and there is no upload.', 'Once the page has loaded, turn off your wifi. Everything still works. Or run the live test below.'],
-  ['Texts are read in a sealed room', 'A separate, walled-off part of the app opens the file. Only counts, names and slang from our own list are allowed out. Anything else is stopped at the door.', 'In Just the numbers, it never even asks the file for the words.'],
+  ['Texts are read in a sealed room', 'A separate, walled-off part of the app opens the file. Only counts, names and words from our own fixed list are allowed out. Your chat\'s own phrases and quotes get out only if you pick Receipts.', 'In Just the numbers, it never even asks the file for the words.'],
   ['Only the chat you pick is opened', 'The list of chats is built from names and counts. The words in every other chat stay unread.', 'Set a date limit too, and older texts are thrown away as they\'re read.'],
   ['Nothing is saved', 'No cookies, no browser storage, no history. Close the tab and it\'s gone. Step away for 30 minutes and it clears itself.', 'Hit "Erase everything" any time in the privacy menu.'],
   ['No borrowed code', 'Most apps are built from hundreds of other people\'s packages, any of which can go bad. This one has none. No analytics, no ads, no AI service.', 'It\'s one readable file. Anyone can open it and check.'],
@@ -187,7 +187,7 @@ function safety() {
       out)),
     h('section', { class: 'paper page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What each setting reads'), h('div', { class: 'scroll', css: { 'margin-top': '26px' } }, h('table', { class: 'cmp' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'From the chat you pick'), Object.values(MODES).map(m => h('th', { scope: 'col' }, m.name)))),
-      h('tbody', {}, [['Who sent it and when', 'Yes', 'Yes', 'Yes'], ['Reactions, and whether there was a photo', 'Yes', 'Yes', 'Yes'], ['The words', 'Never opened', 'Read once, scored, dropped', 'Read once, scored, dropped'], ['Short quotes', 'No', 'No', 'A few, until you close the tab'], ['The photos themselves', 'No', 'No', 'No'], ['Any other chat', 'Names and counts', 'Names and counts', 'Names and counts']].map(r => h('tr', {}, h('th', { scope: 'row' }, r[0]), r.slice(1).map(x => h('td', {}, x))))))))),
+      h('tbody', {}, [['Who sent it and when', 'Yes', 'Yes', 'Yes'], ['Reactions, and whether there was a photo', 'Yes', 'Yes', 'Yes'], ['The words', 'Never opened', 'Read once, scored, dropped', 'Read once, scored, dropped'], ['Words that can show up', 'None', 'Only ones on our fixed list', 'Those, plus phrases your chat repeats'], ['Short quotes', 'No', 'No', 'A few, until you close the tab'], ['The photos themselves', 'No', 'No', 'No'], ['Any other chat', 'Names and counts', 'Names and counts', 'Names and counts']].map(r => h('tr', {}, h('th', { scope: 'row' }, r[0]), r.slice(1).map(x => h('td', {}, x))))))))),
     h('section', { class: 'moss page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What we can\'t protect you from'), h('ul', { class: 'limits' }, LIMITS.map(([a, b]) => h('li', {}, h('h3', {}, a), h('p', {}, b)))),
       h('div', { class: 'row', css: { 'margin-top': '20px' } }, h('button', { class: 'btn go', type: 'button', onclick: () => S.report ? go('book') : go('import') }, S.report ? 'Back to the guide' : 'Use my own chat'))))
   ];

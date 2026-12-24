@@ -173,12 +173,45 @@ h2 .why{vertical-align:.45em;margin-left:12px}
 .bell span{font-size:15px;white-space:nowrap;overflow:visible}
 .sub{margin:54px 0 6px;font-size:29px}
 
+/* what we noticed */
+.noticed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(32px,6vw,88px)}
+.noticed li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:20px;align-items:start;padding:26px 0 16px;border-top:2px solid var(--ink)}
+.noticed .bird{width:104px;height:96px}
+.noticed h3{font:italic 500 24px/1.1 var(--show)}
+.noticed p{margin-top:12px}
+.noticed .big{font:700 27px/1.22 var(--show);font-variant-numeric:lining-nums;margin-top:6px}
+.notes{margin-top:8px}.notes li{padding:9px 0;border-top:2px solid var(--soft);line-height:1.35}
+.prof h3{margin-top:22px}.notes+p{margin-top:12px}
+
 /* calls */
-.vocab{columns:2;column-gap:clamp(32px,6vw,96px)}
-.vocab li{break-inside:avoid;padding:14px 0 15px;border-bottom:2px solid var(--soft);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
-.vocab .t{font:800 31px/1.1 var(--show)}
-.vocab .who{display:flex;align-items:center;gap:11px;font-size:17px;line-height:1.2;text-align:right}
-.vocab .bird{width:52px;height:46px}
+.calls{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(24px,3.4vw,48px);align-items:start;margin-top:24px}
+.ochre .chips [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--white)}
+.cloud{display:block;width:100%;height:auto;touch-action:manipulation}
+.cloud g{cursor:pointer;outline:none}
+.cloud rect{fill:transparent}
+.cloud text{font-family:var(--show);font-weight:800;fill:var(--ink)}
+.cloud .own text{font-style:italic;font-weight:500;fill:#8a220d}
+.cloud g:hover rect{fill:rgba(243,246,242,.5)}
+.cloud [aria-pressed=true] rect,.cloud [aria-pressed=true]:hover rect{fill:var(--paper)}
+.cloud g:focus-visible rect{stroke:var(--ink);stroke-width:3}
+.key2{margin-top:14px}.key2 em{font:italic 500 21px/1 var(--show);color:#8a220d}
+.call{background:var(--paper);border-radius:6px;padding:24px 26px 26px}
+.call .t,.sigs .t,.cloud text{font-variant-numeric:lining-nums}
+.call .t{font:800 clamp(38px,3.6vw,52px)/1.02 var(--show);overflow-wrap:anywhere}
+.call .latin{font-size:21px;margin-top:6px}
+.call .verdict{font-weight:700;margin-top:14px}
+.call .small{margin-top:10px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:54px;margin-top:18px;border-bottom:2px solid var(--ink)}
+.spark i{flex:1;height:100%;display:flex;align-items:flex-end}.spark u{display:block;width:100%;background:var(--ink);border-radius:2px 2px 0 0}
+.spark i:hover u{background:var(--red)}
+.call .quote{margin:14px 0 0}
+.sigs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 28px;margin-top:20px}
+.sigs li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;line-height:1.2}
+.sigs .bird{width:64px;height:56px}
+.sigs .t{display:block;font:800 28px/1.08 var(--show);overflow-wrap:anywhere;margin-bottom:3px}
+.about{display:grid;gap:10px;margin-top:18px;max-width:880px}
+.about li{display:grid;grid-template-columns:150px minmax(0,1fr) 250px;gap:14px;align-items:center}
+.about .bar{background:var(--ink);height:16px}
 
 /* tables */
 .scroll{overflow-x:auto}
@@ -270,7 +303,8 @@ h1:focus,h2:focus{outline:none}
   .ballot{grid-template:'ask' 'pic' 'rest'/minmax(0,1fr)}.ballot .grid,.winner{margin-top:26px}
   .trio,.modes{grid-template-columns:minmax(0,1fr)}
   .trio>div,.mode{max-width:560px}
-  .vocab,.limits{columns:1}
+  .limits{columns:1}
+  .noticed,.calls{grid-template-columns:minmax(0,1fr)}
   .promise{grid-template-columns:minmax(0,1fr)}.promise.first{display:none}
   .ballot{min-height:0}
   html{scroll-padding-top:0}#bar{position:static}
@@ -292,6 +326,9 @@ h1:focus,h2:focus{outline:none}
   .prof{grid-template-columns:minmax(0,1fr)}.prof .panel{padding:24px;gap:16px}.prof .panel .bird{max-height:170px}.prof .in{padding:20px 20px 24px}
   .chats button{grid-template-columns:minmax(0,1fr) auto}.chats .when{grid-column:1;grid-row:2;font-size:17px}
   .cmp{font-size:16px}
+  .noticed li{grid-template-columns:70px minmax(0,1fr);gap:14px}.noticed .bird{width:70px;height:66px}.noticed .big{font-size:23px}
+  .call{padding:20px}
+  .about li{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px}.about .bar{grid-row:2;grid-column:1/-1}
 }
 @media(max-width:380px){.top{gap:8px}.top .link{font-size:16px;white-space:nowrap}.brand{font-size:22px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -923,6 +960,169 @@ hang in there|x|0.8|keep going
 right on|x|1.2|yes, agreed
 nifty|x|1.3|clever, useful`;
 
+  // Everyday words and phrases worth a spot in the word cloud. Dull ones ("good", "going") are left out on purpose.
+  // what to show | topic | other ways to say it. Apostrophes don't matter.
+  const SAID_SRC = `
+food|food
+hungry|food
+starving|food
+breakfast|food
+brunch|food
+lunch|food
+dinner|food
+snacks|food|snack
+leftovers|food
+dessert|food
+pizza|food
+tacos|food|taco
+sushi|food
+ramen|food
+burgers|food|burger
+fries|food
+wings|food
+chips|food
+salad|food
+ice cream|food
+chipotle|food
+takeout|food|doordash,uber eats
+groceries|food|grocery store
+coffee|food|iced coffee
+boba|food
+tired|sleep|so tired,im tired
+nap|sleep|napping
+asleep|sleep|fell asleep
+sleepy|sleep
+in bed|sleep|going to bed,my bed
+just woke up|sleep|woke up
+can't sleep|sleep
+overslept|sleep|slept in
+work|work|at work,after work,from work,go to work,going to work,off work,work is,work today,work tomorrow
+boss|work|my manager,manager
+meeting|work|meetings
+coworker|work|coworkers
+shift|work
+deadline|work
+interview|work
+overtime|work
+class|school
+exam|school|midterm,midterms,finals
+homework|school
+professor|school
+library|school
+essay|school
+group project|school
+money|money
+broke|money|im broke
+rent|money
+payday|money|paycheck
+venmo|money|venmo me
+expensive|money
+drinks|drinks|a drink
+beer|drinks|beers
+wine|drinks
+tequila|drinks
+margs|drinks|margaritas
+shots|drinks
+drunk|drinks|tipsy
+hungover|drinks|hangover
+the bar|drinks|a bar
+gym|gym|the gym
+leg day|gym
+workout|gym|working out,work out
+yoga|gym
+pilates|gym
+protein|gym
+hike|gym|hiking
+dog|pets|my dog,the dog,puppy
+cat|pets|my cat,the cat,kitten
+crush|love
+first date|love|a date,date night
+hinge|love
+tinder|love
+my ex|love|her ex,his ex,their ex
+boyfriend|love|my bf
+girlfriend|love|my gf
+ghosted|love|ghosting me
+the game|play|game tonight,good game
+playoffs|play
+fantasy|play|fantasy team
+movie|play|movies
+concert|play
+karaoke|play
+trivia|play
+playlist|play
+new episode|play|the finale,next episode
+flight|trip|my flight
+airport|trip
+beach|trip
+road trip|trip
+vacation|trip
+uber|trip
+traffic|trip
+parking|trip
+the train|trip
+rain|weather|raining,its raining
+snow|weather|snowing
+freezing|weather|so cold
+so hot|weather|too hot
+wear a coat|weather
+sorry||im sorry,so sorry
+my bad|
+good morning||gm
+good night||goodnight,gn
+happy birthday||hbd
+love you||love you guys,ily,i love you
+miss you||miss you guys,i miss you
+proud of you||so proud of you
+thank you||thanks,ty,tysm
+wait what|
+no way|
+i'm screaming|
+i'm crying||crying
+i'm dead|
+i hate it here|
+leave me alone|
+stop it|
+shut up|
+same|
+literally|
+honestly|
+obviously|
+actually|
+apparently|
+basically|
+whatever|
+never mind||nevermind,nvm
+annoying||so annoying
+obsessed|
+disaster|
+so cute|
+hilarious|
+running late||im late,gonna be late
+on my way|
+almost there|
+5 min away||5 mins away,5 minutes away
+be there soon|
+just got home|
+let me know||lmk
+sounds good|
+trust me|
+i swear|
+next time|
+this weekend|
+what time|
+where are you|
+send the pic||send pics,send a pic
+look at this|
+guess what|
+long story|
+call me|
+wifi|
+charger|
+spreadsheet|
+the group chat||this chat`;
+  const TOPICS = ['food', 'sleep', 'work', 'school', 'money', 'drinks', 'gym', 'pets', 'love', 'play', 'trip', 'weather'];
+
   const POS = {
     3: 'love loved amazing incredible perfect obsessed adore brilliant ecstatic',
     2: 'great awesome happy excited beautiful best wonderful fantastic fun congrats congratulations proud yay gorgeous delicious hilarious thrilled blessed grateful lovely iconic legend stunning sweetest fabulous delightful superb dream',
@@ -955,6 +1155,14 @@ nifty|x|1.3|clever, useful`;
   }
   const multiRe = new RegExp('(?<![a-z])(?:' + [...multi.keys()].sort((a, b) => b.length - a.length).join('|') + ')(?![a-z])', 'g');
 
+  const said = [], saidOne = new Map(), saidMany = new Map();
+  for (const line of SAID_SRC.trim().split('\n')) {
+    const [term, topic, more] = line.split('|');
+    const id = said.push({ term, topic: TOPICS.indexOf(topic) }) - 1;
+    for (const x of [term, ...(more ? more.split(',') : [])]) { const k = x.replace(/'/g, ''); (/^[a-z]+$/.test(k) ? saidOne : saidMany).set(k, id); }
+  }
+  const saidRe = new RegExp('(?<![a-z0-9])(?:' + [...saidMany.keys()].sort((a, b) => b.length - a.length).join('|') + ')(?![a-z])', 'g');
+
   const emojiRe = /\p{Extended_Pictographic}/gu;
 
   // ---- What people say around plans ----------------------------------------------
@@ -980,8 +1188,17 @@ nifty|x|1.3|clever, useful`;
   const SMS_TAP = /^(?:Loved|Liked|Disliked|Laughed at|Emphasized|Questioned|Reacted .{1,8} to) [“"]/;
   const SIGNOFF = re(`(?:^|\\s)(?:love|xoxo|hugs|best|sincerely|from),? (?:mom|dad|grandma|grandpa|nana|papa|aunt \\w+|uncle \\w+|your (?:mother|father))\\b|\\blove,? \\w+ ?$`);
 
+  // Small habits, for the "What we noticed" page.
+  const SORRY = /\b(?:sorry|my bad|apologi[sz]e|apologies)\b/, THANKS = /\b(?:thanks|thank (?:you|u)|ty|tysm|thx)\b/;
+  const LOVEYOU = /\b(?:love (?:you|u|ya|yall)|ily|ilysm|luv (?:you|u))\b(?! to\b)/;
+  const SWEAR = /\b(?:fuck\w*|motherfuck\w*|shit\w*|bullshit|damn|dammit|goddamn\w*|bitch\w*|asshole\w*|wtf)\b/;
+  const LATE = /\b(?:omw|on my way|almost there|running late|be there (?:in|soon)|leaving (?:now|soon|in)|just left|\d+ ?min(?:ute)?s? away)\b/;
+  const NUDGE = /^(?:hel+o+|hey+|anyone)?\s*\?+$/i;                  // a lone "?" or "hello??"
+  const FIX = /^(?:\*\s?[\p{L}']+|[\p{L}']+\*)$/u;                  // "*their"
+
   // Flags, packed into one number per message.
-  const F = { PLAN: 1, MAYBE: 2, CANCEL: 4, DOWN: 8, LAUGH: 16, HEAVY: 32, CAPS: 64, FORMAL: 128, QUESTION: 256, LINK: 512 };
+  const F = { PLAN: 1, MAYBE: 2, CANCEL: 4, DOWN: 8, LAUGH: 16, HEAVY: 32, CAPS: 64, FORMAL: 128, QUESTION: 256, LINK: 512,
+    SORRY: 1024, THANKS: 2048, LOVEYOU: 4096, SWEAR: 8192, LATE: 16384, NUDGE: 32768, FIX: 65536, STRETCH: 131072, BANG: 262144 };
 
   const squash = s => s.replace(/([a-z])\1{2,}/g, '$1$1');
 
@@ -1041,25 +1258,58 @@ nifty|x|1.3|clever, useful`;
     // Texts written like a letter: signed, trailing dots, or a capital and a full stop.
     if (SIGNOFF.test(low) || /\w\.{3,}|…/.test(raw) || (/^[A-Z]/.test(raw.trim()) && /[a-z]\.\s*$/.test(raw) && toks.length >= 3)) flags |= F.FORMAL;
 
+    // Everyday words and habits. Texts about illness, loss or a crisis are never used for these.
+    const saidIds = new Set();
+    if (!(flags & F.HEAVY)) {
+      for (const m of low.matchAll(saidRe)) saidIds.add(saidMany.get(m[0]));
+      for (const w of toks) { const id = saidOne.get(w); if (id !== undefined && !(w === 'work' && /\b(?:doesnt|dont|didnt|wont|cant|not|might|would|could|that|it) work\b/.test(low))) saidIds.add(id); }
+      const bare = raw.trim();
+      for (const [re, f] of [[SORRY, F.SORRY], [THANKS, F.THANKS], [LOVEYOU, F.LOVEYOU], [SWEAR, F.SWEAR], [LATE, F.LATE]]) if (re.test(low)) flags |= f;
+      if (NUDGE.test(bare)) flags |= F.NUDGE;
+      if (FIX.test(bare)) flags |= F.FIX;
+      if (/([a-z])\1{3,}/i.test(flat)) flags |= F.STRETCH;
+      if (/!/.test(raw)) flags |= F.BANG;
+    }
+
     const mood = hits ? Math.max(-1, Math.min(1, score / Math.sqrt(score * score + 6))) : 0;
-    return { mood: flags & F.HEAVY ? 0 : mood, flags, words: toks.length, slang: slangIds, emojis };
+    return { mood: flags & F.HEAVY ? 0 : mood, flags, words: toks.length, slang: slangIds, said: [...saidIds], emojis };
   }
 
   /* Quotes are only ever kept in "Receipts" mode, and only after this. */
   const SECRET = /\b(?:pass ?(?:word|code)|pin (?:is|number)|ssn|social security|verification|one.?time|otp|routing|account number|cvv|venmo|zelle|cash ?app|salary|address)\b/i;
-  function quotable(text, flags) {
+  function scrub(text, flags) {
     if (flags & (F.HEAVY | F.LINK)) return null;
     if (SECRET.test(text)) return null;
-    let s = text.replace(/\s+/g, ' ').trim()
+    const s = text.replace(/\s+/g, ' ').trim()
       .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email hidden]')
       .replace(/\b\d{1,5} (?:[A-Z]\w+ ){1,3}(?:st|street|ave|avenue|rd|road|blvd|ln|lane|dr|drive|ct|court|way|pl|place)\b\.?/gi, '[address hidden]')
       .replace(/\+?\(?\d[\d\s().-]{5,}\d/g, '[number hidden]')
       .replace(/\b\d{4,}\b/g, '[number hidden]');
-    if (s.length < 3) return null;
-    return s.length > 110 ? s.slice(0, 107).trimEnd() + '…' : s;
+    return s.length < 3 ? null : s;
+  }
+  const clip = s => s.length > 110 ? s.slice(0, 107).trimEnd() + '…' : s;
+  const quotable = (text, flags) => { const s = scrub(text, flags); return s && clip(s); };
+
+  /* The chat's own phrases ("the lasagna incident"). Receipts mode only.
+   * Splits a scrubbed text into runs of words, broken at punctuation, numbers and anything blanked out. */
+  const STOP = new Set(('a an the and or but if so to of in on at for with from by as is are was were be been being am it its it\'s i i\'m i\'ll i\'ve i\'d me my mine you you\'re you\'ll your yours u ur we we\'re we\'ll our us he he\'s him his she she\'s her hers they they\'re them their this that that\'s these those there there\'s here '
+    + 'what what\'s who who\'s when where why how which do does did doing done don\'t doesn\'t didn\'t not no yes yeah yea yep nah ok okay k oh ah um hmm hey hi hello can can\'t could will won\'t would should shall may might must have has had having got get getting gets gonna wanna gotta go going goes went come coming came '
+    + 'just like really very too also then than now still even ever never always again already yet more most much many some any all every each both other another one two first last next back up down out off over under into about after before because cause cuz while until only own same well good great nice bad right left way thing things stuff something anything nothing everything someone anyone everyone people guys man bro dude '
+    + 'know think thought say said says see saw look looks looking make makes made take takes took want wants need needs let lets let\'s tell told feel feels felt try trying keep put use find give gave ask asked mean means actually maybe probably pretty kinda literally lol lmao haha hahaha omg idk tbh time day today tonight tomorrow yesterday week weekend morning night monday tuesday wednesday thursday friday saturday sunday im dont hidden number email address').split(' '));
+  const LOOSE_END = new Set('a an the and or but if so to of in on at for with from by as is are was were be my your our his her their i i\'m you we he she they it\'s that this than then me had have has been'.split(' '));
+  const APOS = { soo: 'so', im: "i'm", dont: "don't", cant: "can't", wont: "won't", didnt: "didn't", doesnt: "doesn't", isnt: "isn't", thats: "that's", whats: "what's", youre: "you're", theyre: "they're", ive: "i've", wasnt: "wasn't", couldnt: "couldn't", wouldnt: "wouldn't", lets: "let's" };
+  const runs = s => s.toLowerCase().replace(/[\u2018\u2019\u02BC`]/g, "'").replace(/\[[^\]]*\]/g, '.').split(/[^\p{L}' ]+/u)
+    .map(r => (r.match(/[\p{L}][\p{L}']*/gu) || []).map(w => { w = w.replace(/'+$/, '').replace(/([a-z])\1{2,}/g, '$1$1'); return Object.hasOwn(APOS, w) ? APOS[w] : w; })).filter(r => r.length);
+  const listed = new Set([...single.keys(), ...multi.keys(), ...saidOne.keys(), ...saidMany.keys()]), listedText = ' ' + [...saidMany.keys(), ...multi.keys()].join(' | ') + ' ';
+  // Is this phrase worth showing? It needs a real word in it, and can't trail off.
+  function phraseOk(ws) {
+    const flat = ws.join(' ').replace(/'/g, '');
+    if (listed.has(flat) || listedText.includes(' ' + flat + ' ')) return false;
+    if (ws.length === 1) return ws[0].length > 2 && !STOP.has(ws[0]) && !words.has(ws[0]);
+    return ws.some(w => !STOP.has(w) && w.length > 2) && !LOOSE_END.has(ws[ws.length - 1]) && !['and', 'or', 'of', 'to', 'but', 'than', 'had', 'has', 'have', 'was', 'is', 'are', 'am'].includes(ws[0]);
   }
 
-  return { read, quotable, F, slang, SMS_TAP };
+  return { read, quotable, scrub, clip, runs, phraseOk, F, slang, said, TOPICS, SMS_TAP };
 })();
 
 /* Turns messages into tallies, then tallies into a field guide.
@@ -1067,17 +1317,47 @@ nifty|x|1.3|clever, useful`;
  * Words are read once, scored, and dropped. What stays in memory per message is a time,
  * a sender, and a few small numbers. */
 const PD_ANALYZE = (() => {
-  const { F, slang, read, quotable, SMS_TAP } = PD_LEX;
+  const { F, slang, said, TOPICS, read, quotable, scrub, clip, runs, phraseOk, SMS_TAP } = PD_LEX;
   const HOUR = 3600e3, DAY = 24 * HOUR;
   const REPLY_MAX = 12 * HOUR;      // after this a reply is really a new conversation
   const TALK_GAP = 30 * 60e3;       // "right after" means within half an hour
   const QUIET = 6 * HOUR;           // silence long enough to count as restarting the chat
   const PLAN_WINDOW = 12 * HOUR;    // how long an answer still belongs to a plan
   const KEEP_QUOTES = 60;
+  const OWN_MIN = 4, OWN_MAX = 60;  // the chat's own phrases: how often one must be said, and how many to keep
+  const SAID = slang.length, OWN = SAID + said.length;   // word ids run: slang, everyday words, then the chat's own phrases
+
+  /* Finds phrases the chat repeats. `texts` is scrubbed text by message, and only exists in Receipts mode. */
+  function ownPhrases(texts, T, names) {
+    const seen = new Map();
+    const note = (k, i) => { const v = seen.get(k); if (v === undefined) seen.set(k, i); else if (typeof v === 'number') { if (v !== i) seen.set(k, [v, i]); } else if (v[v.length - 1] !== i) v.push(i); };
+    texts.forEach((s, i) => {
+      if (!s) return;
+      for (const r of runs(s)) for (let a = 0; a < r.length; a++) { let k = ''; for (let n = 0; n < 5 && a + n < r.length; n++) { k += (n ? ' ' : '') + r[a + n]; const fresh = n > 0 && !seen.has(k); note(k, i); if (fresh) break; } }
+      // A pair of words nobody has said before can't start a repeated phrase yet, so it isn't followed any further.
+      // Keep memory in check on huge chats by forgetting phrases seen only once so far.
+      if (seen.size > 6e5) for (const [k, v] of seen) if (typeof v === 'number') seen.delete(k);
+    });
+    for (const [k, v] of seen) if (typeof v === 'number' || v.length < OWN_MIN - 1) seen.delete(k);
+    // "lake" that is nearly always "lake house" is a fragment, so only the longer one counts.
+    const part = new Set(), low = new Set(names.flatMap(n => n.toLowerCase().split(/\s+/)));
+    for (const [k, v] of seen) { const ws = k.split(' '); if (ws.length > 1) for (const q of [ws.slice(1).join(' '), ws.slice(0, -1).join(' ')]) if (seen.has(q) && v.length + 1 >= seen.get(q).length * .75) part.add(q); }
+    const list = [];
+    for (const [k, v] of seen) {
+      const ws = k.split(' ');
+      if (v.length < OWN_MIN || part.has(k) || ws.length > 4 || k.length > 34 || !phraseOk(ws) || ws.every(w => low.has(w))) continue;
+      if (new Set(v.map(i => dayKey(T[i]))).size < 3) continue;     // one long evening of it doesn't count
+      list.push({ text: k, ws, at: v, score: v.length * [0, 1, 1.7, 2.1, 2.3][ws.length] });
+    }
+    list.sort((x, y) => y.score - x.score);
+    const keep = [];
+    for (const c of list) { if (keep.length >= OWN_MAX) break; if (!keep.some(o => (' ' + o.text + ' ').includes(' ' + c.text + ' ') || (' ' + c.text + ' ').includes(' ' + o.text + ' '))) keep.push(c); }
+    return keep;
+  }
 
   // Collects one chat.
   function collector(mode) {
-    const T = [], W = [], FL = [], MD = [], WC = [], EM = [], SL = [], MEDIA = [];
+    const T = [], W = [], FL = [], MD = [], WC = [], EM = [], SL = [], SD = [], MEDIA = [], TX = [];
     const guid = new Map(), taps = new Map(), loose = [];
     const quotes = new Map();
     const words = mode !== 'numbers';
@@ -1107,7 +1387,8 @@ const PD_ANALYZE = (() => {
         if (words && m.text) {
           const r = read(m.text);
           FL.push(r.flags); MD.push(r.mood); WC.push(r.words);
-          SL.push(r.slang.length ? r.slang : null); EM.push(r.emojis.length ? r.emojis.slice(0, 8) : null);
+          SL.push(r.slang.length ? r.slang : null); SD.push(r.said.length ? r.said : null); EM.push(r.emojis.length ? r.emojis.slice(0, 8) : null);
+          if (mode === 'receipts') TX[i] = scrub(m.text, r.flags);
           if (mode === 'receipts' && r.words >= 2) {
             const kinds = [];
             if (r.flags & F.PLAN) kinds.push('plans');
@@ -1121,7 +1402,7 @@ const PD_ANALYZE = (() => {
             if (r.mood < -0.6) kinds.push('hater');
             if (kinds.length) { const q = quotable(m.text, r.flags); if (q) for (const k of kinds) keepQuote(k, m.who, m.t, q); }
           }
-        } else { FL.push(0); MD.push(0); WC.push(0); SL.push(null); EM.push(null); }
+        } else { FL.push(0); MD.push(0); WC.push(0); SL.push(null); SD.push(null); EM.push(null); }
       },
       done(names) {
         // Put everything in time order once.
@@ -1133,8 +1414,22 @@ const PD_ANALYZE = (() => {
           return { t: r.t, who: r.who, type: r.type, on: g === undefined ? -1 : pos[g] };
         });
         guid.clear(); taps.clear();
+        // Receipts mode: find the chat's own phrases, keep a few examples per word, then drop every text.
+        const own = [], heard = new Map();
+        if (mode === 'receipts') {
+          const byWord = new Map(), put = (id, i) => { let l = byWord.get(id); if (!l) byWord.set(id, l = []); l.push(i); };
+          for (let i = 0; i < T.length; i++) if (TX[i]) { if (SL[i]) for (const s of new Set(SL[i])) put(s, i); if (SD[i]) for (const s of SD[i]) put(SAID + s, i); }
+          ownPhrases(TX, T, names).forEach((o, k) => { own.push({ text: o.text, at: Uint32Array.from(o.at, i => pos[i]).sort() }); byWord.set(OWN + k, o.at); });
+          for (const [id, l] of byWord) {
+            // Examples with some sentence around the word say more than the word alone.
+            const good = l.filter(i => WC[i] >= 3 && WC[i] <= 22), step = Math.max(1, good.length / 24), pickd = [];
+            for (let x = 0; x < good.length; x += step) { const i = good[Math.floor(x)]; pickd.push({ t: T[i], who: W[i], text: clip(TX[i]) }); }
+            heard.set(id, pickd);
+          }
+        }
+        TX.length = 0;
         return { mode, names, n: T.length, T: Float64Array.from(pick(T)), W: Uint8Array.from(pick(W)), FL: Uint32Array.from(pick(FL)),
-          MD: Float32Array.from(pick(MD)), WC: Uint16Array.from(pick(WC)), MEDIA: Uint8Array.from(pick(MEDIA)), SL: pick(SL), EM: pick(EM), reacts, quotes };
+          MD: Float32Array.from(pick(MD)), WC: Uint16Array.from(pick(WC)), MEDIA: Uint8Array.from(pick(MEDIA)), SL: pick(SL), SD: pick(SD), EM: pick(EM), reacts, quotes, own, heard };
       }
     };
   }
@@ -1149,10 +1444,20 @@ const PD_ANALYZE = (() => {
     const people = C.names.map((name, i) => ({
       i, name, msgs: 0, words: 0, moodSum: 0, moodN: 0, pos: 0, neg: 0, plans: 0, maybes: 0, downs: 0, cancels: 0, answered: 0,
       laughs: 0, given: 0, got: 0, night: 0, hours: new Array(24).fill(0), gaps: [], doubles: 0, starts: 0, kills: 0, media: 0,
-      z: 0, m: 0, x: 0, formal: 0, caps: 0, questions: 0, slang: new Map(), emoji: new Map()
+      z: 0, formal: 0, caps: 0, questions: 0, emoji: new Map(),
+      dow: new Array(7).fill(0), office: 0, early: 0, sorry: 0, thanks: 0, loves: 0, swears: 0, late: 0, nudges: 0, fixes: 0, stretch: 0, bangs: 0, ones: 0,
+      longest: null, run: null, gone: null, hung: 0, ownLaugh: 0, ownCancel: 0, latePlans: 0, planYes: 0, amN: 0, amNeg: 0, topics: new Array(TOPICS.length).fill(0), taps: new Array(6).fill(0), prev: -1
     }));
+    const square = () => Array.from({ length: P }, () => new Array(P).fill(0));
+    const gapsTo = Array.from({ length: P }, () => Array.from({ length: P }, () => []));   // [who][to whom] reply times
+    const laughsAt = square();                                                             // [who laughed][at whom]
     const reply = Array.from({ length: P }, () => new Array(P).fill(0));
-    const terms = new Map();
+    // Words: who said each one, how often, when it started and when it peaked.
+    const BINS = 18, w0 = b > a ? C.T[a] : 0, wide = b > a ? Math.max(1, C.T[b - 1] - w0 + 1) : 1, terms = new Map();
+    const hear = (id, w, t) => {
+      let q = terms.get(id); if (!q) terms.set(id, q = { by: new Array(P).fill(0), first: { t, who: w }, last: t, bins: new Array(BINS).fill(0) });
+      q.by[w]++; q.last = t; q.bins[Math.min(BINS - 1, Math.floor((t - w0) / wide * BINS))]++;
+    };
     const weekStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); };
     const weeks = new Map(), days = new Map();
     const answeredPlan = new Array(P).fill(-1);
@@ -1162,21 +1467,26 @@ const PD_ANALYZE = (() => {
       const t = C.T[i], w = C.W[i], p = people[w], fl = C.FL[i];
       if (!p) continue;
       p.msgs++; p.words += C.WC[i]; p.media += C.MEDIA[i];
-      const h = new Date(t).getHours();
-      p.hours[h]++; if (h < 5) p.night++;
+      const at = new Date(t), h = at.getHours(), wd = at.getDay();
+      p.hours[h]++; if (h < 5) p.night++; else if (h < 8) p.early++;
+      p.dow[wd]++; if (wd > 0 && wd < 6 && h >= 9 && h < 17) p.office++;
+      // Their longest disappearance, and how much they missed.
+      if (p.prev >= 0) { const ms = t - C.T[p.prev]; if (!p.gone || ms > p.gone.ms) p.gone = { ms, t, missed: i - p.prev - 1 }; }
+      p.prev = i;
       const wk = weekStart(t);
       let row = weeks.get(wk); if (!row) weeks.set(wk, row = new Array(P).fill(0)); row[w]++;
       const dk = dayKey(t); days.set(dk, (days.get(dk) || 0) + 1);
 
       if (i > a) {
         const pt = C.T[i - 1], pw = C.W[i - 1], gap = t - pt;
-        if (gap >= QUIET) { p.starts++; if (people[pw]) people[pw].kills++; }
+        if (gap >= QUIET) { p.starts++; if (people[pw]) { people[pw].kills++; if (C.FL[i - 1] & F.QUESTION) people[pw].hung++; } }
         if (pw !== w) {
-          if (gap < REPLY_MAX) p.gaps.push(gap);
+          if (gap < REPLY_MAX) { p.gaps.push(gap); if (people[pw]) gapsTo[w][pw].push(gap); }
           if (gap < TALK_GAP) reply[w][pw]++;
-          if ((fl & F.LAUGH) && gap < 3 * 60e3 && people[pw]) people[pw].laughs++;
+          if ((fl & F.LAUGH) && gap < 3 * 60e3 && people[pw]) { people[pw].laughs++; laughsAt[w][pw]++; }
           streakLen = 1;
-        } else if (gap < QUIET) { streakLen++; if (streakLen === 2) p.doubles++; }
+        } else if (gap < QUIET) { streakLen++; if (streakLen === 2) p.doubles++; if (!p.run || streakLen > p.run.n) p.run = { n: streakLen, t };
+          if ((fl & F.LAUGH) && gap < 3 * 60e3 && !(C.FL[i - 1] & F.LAUGH)) p.ownLaugh++; }
         else streakLen = 1;
       } else p.starts++;
 
@@ -1186,31 +1496,41 @@ const PD_ANALYZE = (() => {
         if (fl & F.FORMAL) p.formal++;
         if (fl & F.CAPS) p.caps++;
         if (fl & F.QUESTION) p.questions++;
+        if (fl & F.SORRY) p.sorry++; if (fl & F.THANKS) p.thanks++; if (fl & F.LOVEYOU) p.loves++; if (fl & F.SWEAR) p.swears++; if (fl & F.LATE) p.late++;
+        if (fl & F.NUDGE) p.nudges++; if (fl & F.FIX) p.fixes++; if (fl & F.STRETCH) p.stretch++; if (fl & F.BANG) p.bangs++;
+        if (C.WC[i] === 1) p.ones++;
+        if (!p.longest || C.WC[i] > p.longest.n) p.longest = { n: C.WC[i], t };
+        if (h >= 5 && h < 11) { p.amN++; if (md < -0.15) p.amNeg++; }
         // Plans: someone floats one, then the first maybe / yes / no from each person counts.
         const live = lastPlan && t - lastPlan.t < PLAN_WINDOW && lastPlan.who !== w && answeredPlan[w] !== lastPlan.id;
-        if (fl & F.CANCEL) { p.cancels++; if (live) { p.answered++; answeredPlan[w] = lastPlan.id; } }
+        if (fl & F.CANCEL) { p.cancels++; if (lastPlan && lastPlan.who === w && t - lastPlan.t < PLAN_WINDOW && !lastPlan.off) { p.ownCancel++; lastPlan.off = true; } if (live) { p.answered++; answeredPlan[w] = lastPlan.id; } }
         else if (live && (fl & F.MAYBE)) { p.maybes++; p.answered++; answeredPlan[w] = lastPlan.id; }
-        else if (live && (fl & F.DOWN)) { p.downs++; p.answered++; answeredPlan[w] = lastPlan.id; }
+        else if (live && (fl & F.DOWN)) { p.downs++; p.answered++; answeredPlan[w] = lastPlan.id; if (!lastPlan.yes) { lastPlan.yes = true; people[lastPlan.who].planYes++; } }
         if (fl & F.PLAN && !(fl & F.CANCEL)) {
           // Several "who's free" texts in a row are one plan.
-          if (!lastPlan || t - lastPlan.t > 2 * HOUR || lastPlan.who !== w) { p.plans++; planCount++; }
-          lastPlan = { t, who: w, id: i };
+          if (!lastPlan || t - lastPlan.t > 2 * HOUR || lastPlan.who !== w) { p.plans++; planCount++; if (h >= 22 || h < 4) p.latePlans++; lastPlan = { t, who: w, id: i }; }
+          else Object.assign(lastPlan, { t, id: i });
         }
-        if (C.SL[i]) for (const s of C.SL[i]) {
-          p.slang.set(s, (p.slang.get(s) || 0) + 1); p[slang[s].gen]++;
-          let q = terms.get(s); if (!q) terms.set(s, q = new Array(P).fill(0)); q[w]++;
-        }
+        if (C.SL[i]) for (const s of C.SL[i]) { if (slang[s].gen === 'z') p.z++; hear(s, w, t); }
+        if (C.SD[i]) { let on = 0; for (const s of C.SD[i]) { hear(SAID + s, w, t); if (said[s].topic >= 0) on |= 1 << said[s].topic; } for (let k = 0; on; k++, on >>= 1) if (on & 1) p.topics[k]++; }
         if (C.EM[i]) for (const e of C.EM[i]) p.emoji.set(e, (p.emoji.get(e) || 0) + 1);
       }
     }
     for (const r of C.reacts) {
       if (r.t < from || r.t > to) continue;
       const g = people[r.who]; if (!g) continue;
-      g.given++;
-      if (r.on >= 0) { const o = people[C.W[r.on]]; if (o && o !== g) { o.got++; if (r.type === 3) o.laughs++; reply[r.who][o.i] += 0.5; } }
+      g.given++; if (r.type < 6) g.taps[r.type]++;
+      if (r.on >= 0) { const o = people[C.W[r.on]]; if (o && o !== g) { o.got++; if (r.type === 3) { o.laughs++; laughsAt[g.i][o.i]++; } reply[r.who][o.i] += 0.5; } }
     }
 
+    C.own.forEach((o, k) => { for (let j = lowerBound(o.at, a); j < o.at.length && o.at[j] < b; j++) hear(OWN + k, C.W[o.at[j]], C.T[o.at[j]]); });
+
     const total = b - a;
+    // Who they answer quickest and slowest. Needs a fair number of replies to each.
+    const pace = i => {
+      const l = gapsTo[i].map((g, who) => ({ who, n: g.length, ms: g.length >= 8 ? median(g) : null })).filter(x => x.ms !== null).sort((x, y) => x.ms - y.ms);
+      return l.length > 1 ? { quick: { who: l[0].who, ms: l[0].ms }, slow: { who: l[l.length - 1].who, ms: l[l.length - 1].ms } } : null;
+    };
     const top = (m, n, f) => [...m.entries()].sort((x, y) => y[1] - x[1]).slice(0, n).map(f);
     const out = people.map(p => ({
       i: p.i, name: p.name, msgs: p.msgs, share: total ? p.msgs / total : 0,
@@ -1219,9 +1539,13 @@ const PD_ANALYZE = (() => {
       plans: p.plans, maybes: p.maybes, downs: p.downs, cancels: p.cancels, answered: p.answered,
       laughs: p.laughs, given: p.given, got: p.got, night: p.msgs ? p.night / p.msgs : 0, nightN: p.night, hours: p.hours,
       reply: median(p.gaps), doubles: p.doubles, starts: p.starts, kills: p.kills, media: p.media,
-      z: p.z, m: p.m, x: p.x, formal: p.formal, caps: p.caps, questions: p.questions,
-      slang: top(p.slang, 5, ([s, n]) => [slang[s].term, n]), emoji: top(p.emoji, 3, ([e, n]) => [e, n])
+      z: p.z, formal: p.formal, caps: p.caps, questions: p.questions, emoji: top(p.emoji, 3, ([e, n]) => [e, n]),
+      dow: p.dow, office: p.office, early: p.early, sorry: p.sorry, thanks: p.thanks, loves: p.loves, swears: p.swears, late: p.late, nudges: p.nudges, fixes: p.fixes, stretch: p.stretch, bangs: p.bangs, ones: p.ones,
+      longest: p.longest, run: p.run, gone: p.gone, hung: p.hung, ownLaugh: p.ownLaugh, ownCancel: p.ownCancel, latePlans: p.latePlans, planYes: p.planYes, amN: p.amN, amNeg: p.amNeg,
+      topics: p.topics, taps: p.taps, pace: pace(p.i), laughsAt: laughsAt[p.i], emojiAll: [...p.emoji.values()].reduce((x, y) => x + y, 0)
     }));
+    const emojiTotal = new Map(); for (const p of people) for (const [e, n] of p.emoji) emojiTotal.set(e, (emojiTotal.get(e) || 0) + n);
+    for (const p of out) for (const e of p.emoji) e.push(emojiTotal.get(e[0]));      // [emoji, theirs, everyone's]
 
     // Longest run of days in a row with at least one message.
     const dayList = [...days.keys()].sort((x, y) => x - y);
@@ -1245,10 +1569,21 @@ const PD_ANALYZE = (() => {
     return {
       mode: C.mode, from, to, total, before: comparable ? before : null, first: total ? C.T[a] : null, last: total ? C.T[b - 1] : null,
       people: out, reply: reply.map(r => r.map(v => Math.round(v))), weeks: wk, streak: best, busiest, activeDays: dayList.length, planCount,
-      vocab: [...terms.entries()].map(([s, by]) => ({ term: slang[s].term, gen: slang[s].gen, meaning: slang[s].meaning, by, n: by.reduce((x, y) => x + y, 0) }))
-        .filter(v => v.n >= 3).sort((x, y) => y.n - x.n).slice(0, 14),
+      whole: total > 0 && a === 0,
+      vocab: vocab(C, terms, from, to),
       awards: awards(out, C, planCount, from, to)
     };
+  }
+
+  // The words behind the cloud. `text` is only ever set in Receipts mode, and the exit gate holds it to that.
+  function vocab(C, terms, from, to) {
+    const list = [...terms.entries()].map(([id, q]) => ({ id, ...q, n: q.by.reduce((x, y) => x + y, 0) })).filter(v => v.n >= 3).sort((x, y) => y.n - x.n);
+    const keep = [...list.filter(v => v.id < OWN).slice(0, 110), ...list.filter(v => v.id >= OWN)];
+    return keep.map(({ id, ...v }) => {
+      const quotes = [];
+      for (const o of (C.heard.get(id) || []).filter(o => o.t >= from && o.t <= to).reverse()) if (quotes.length < 3 && !quotes.some(q => q.who === o.who || q.text === o.text)) quotes.push(o);
+      return { ...v, id, quotes, ...(id < SAID ? { term: slang[id].term, meaning: slang[id].meaning } : id < OWN ? { term: said[id - SAID].term } : { own: true, text: C.own[id - OWN].text }) };
+    });
   }
 
   /* Awards. Each one ranks people by a rate, so the loudest person does not win
@@ -1322,8 +1657,8 @@ const PD_DEMO = (() => {
     neg: ["my manager is so annoying today", "i hate it here", "that movie was mid", "this traffic is the worst 🙄", "ugh i'm so tired", "ngl that place sucks now", "worst coffee of my life", "i'm annoyed again", "the train is late AGAIN", "this group project is a disaster"],
     slang: ["bffr rn", "lowkey obsessed no cap", "it's giving unemployed", "he's so delulu it's crazy", "i'm cooked for this exam", "the rizz was not there", "she left no crumbs fr", "he's yapping again", "that's kinda sus ngl", "crashing out over a parking ticket", "ok unc", "minus 1000 aura", "locked in at the library", "this playlist is bussin", "go touch grass bestie"],
     laugh: ["LMAOOO", "i'm dead 💀", "crying 😭😭", "lmao stop", "hahaha what", "i'm screaming", "💀💀💀"],
-    joke: ["i just waved back at someone who was not waving at me", "my smart fridge knows too much about me", "accidentally replied all with a meme", "my dog has more plans than me this weekend", "i brought a salad to a hot dog contest", "the barista wrote 'Gary' on my cup. i am not Gary", "i told my dentist 'you too'", "wore two different shoes to work and nobody said anything"],
-    chat: ["did you see the game", "i left my charger at yours", "just got home", "what's the wifi there", "ok wait that makes sense", "send the pic", "who has the spotify link", "i'm at the store do we need anything", "same time as last week?", "k i'll bring chips", "my flight lands at 6", "ordering now", "what are you wearing"],
+    joke: ["i just waved back at someone who was not waving at me", "my smart fridge knows too much about me", "accidentally replied all with a meme", "my dog has more plans than me this weekend", "i brought a salad to a hot dog contest", "the barista wrote 'Gary' on my cup. i am not Gary", "i told my dentist 'you too'", "wore two different shoes to work and nobody said anything", "i tried to push a door that said pull for a full minute", "my horoscope just said no", "i have been on mute this entire time", "a pigeon looked at me with pity", "i waved at a mannequin", "i got lost in an ikea and i think i live here now", "the self checkout asked if i was ok", "my uber driver unfollowed me", "i clapped when the plane landed. i was at a movie", "i lost a staring contest with a painting"],
+    chat: ["did you see the game", "i left my charger at yours", "just got home", "what's the wifi there", "ok wait that makes sense", "send the pic", "who has the spotify link", "i'm at the store do we need anything", "same time as last week?", "k i'll bring chips", "my flight lands at 6", "ordering now", "what are you wearing", "sounds about right", "wait who is that", "it closes at 9", "i can drive", "we need a bigger table", "tell him i said hi", "did anyone water the plant", "that was my umbrella", "is this the good one or the bad one", "i think i saw your cousin", "they moved it to thursday", "bring a jacket", "whose hoodie is this", "the link expired", "just parked", "table for six?", "which exit is it", "my phone is at 4 percent", "ok but who asked him", "the plant is dead", "it's on the counter", "i found your sunglasses", "he brought a guitar", "we are out of ice", "did you get the tickets", "the elevator is broken again", "i'm wearing the bad shoes", "the neighbors are doing karaoke", "who is bringing the speaker"],
     caps: ["WHAT", "NO WAY SHE SAID THAT", "STOP IT RIGHT NOW", "I CANNOT BELIEVE THIS"]
   };
   const M = {
@@ -1345,20 +1680,36 @@ const PD_DEMO = (() => {
     caps: ["CALL YOUR MOTHER", "WHY IS IT ALL CAPITALS", "HAPPY BIRTHDAY"]
   };
 
+  // Things only this person says. Most of what the guide notices about someone comes from here.
+  const OWN = {
+    You: ["send the pic", "wait what", "who has my charger", "justice for the lasagna", "ok i looked it up and i was right", "i'm at work pretending to be in a meeting", "wait what happened", "guess what"],
+    Priya: ["hello??", "?", "ok i made a spreadsheet", "please fill out the spreadsheet", "that's in the spreadsheet", "i already booked the airport parking", "love you guys", "who hasn't voted in the poll", "thanks for coming everyone!", "it's on the shared calendar"],
+    Marcus: ["running late", "5 min away", "just woke up", "on my way for real this time", "my bad", "i'm at the gym", "leg day", "skipped the gym again", "what time was it again", "almost there, had to turn around"],
+    Theo: ["starving", "is anyone awake", "someone order pizza", "i ate your leftovers", "my bad i fell asleep", "*their", "broke until friday", "we don't talk about the lasagna", "it wasn't my fault about the lasagna", "just made ramen at 2 am", "can't sleep"],
+    Bea: ["the dog says hi", "look at this dog i met", "good morning!!!", "proud of you!!", "miss you guys!", "sooooo cute", "drink some water", "love you guys!!", "thank you!!", "my dog has a birthday party saturday"],
+    Dani: ["my boss emailed me at 6 am", "another meeting that could have been nothing", "i hate it here", "what the hell", "are you kidding me", "work is eating me alive", "damn", "whatever", "he said per my last email", "my coworker microwaved fish"],
+    Kofi: ["ok", "nice", "same", "good game", "sure", "is it raining there", "looks like rain", "playoffs start tonight", "the train is fine actually"],
+    Mom: ["Good morning!", "Did you eat dinner?", "Love you guys.", "Wear a coat.", "The dog says hello.", "It is freezing out there.", "Thank you sweetheart!", "Call me when you land.", "I saw a coat you would like."],
+    Dad: ["It is going to rain.", "Traffic was not bad.", "Where did you find parking?", "Took the back roads.", "Snow by Thursday.", "Your mother is asleep.", "The gutters look good.", "Who touched the thermostat?"],
+    'Grandma Lou': ["Good night!", "Thank you!", "?", "Hello?", "I am in bed.", "The cat is on the phone.", "Happy birthday!", "What is a venmo?"],
+    Nate: ["wait what", "broke until payday", "can someone venmo me", "my ex just liked my story", "shit my bad", "i have an exam in 20 minutes", "tell mom i'm asleep", "just woke up", "did mom see that"]
+  };
+
   // talk: how much they text. The rest are relative weights for what they say.
   const cast = {
-    You:    { set: Z, talk: 1.0, w: { plan: 5, maybe: 2, cancel: 2, down: 4, pos: 9, neg: 6, slang: 8, joke: 7, chat: 34, caps: 1 }, peak: 20, late: .05, tap: .16, wait: 6 },
-    Priya:  { set: Z, talk: 1.55, w: { plan: 13, maybe: 2, cancel: .4, down: 6, pos: 13, neg: 4, slang: 6, joke: 5, chat: 34, caps: 2 }, peak: 18, late: .02, tap: .26, wait: 2 },
-    Marcus: { set: Z, talk: .95, w: { plan: 2, maybe: 11, cancel: 2, down: 2, pos: 5, neg: 8, slang: 10, joke: 6, chat: 32, caps: .5 }, peak: 21, late: .09, tap: .10, wait: 21 },
-    Theo:   { set: Z, talk: .85, w: { plan: 4, maybe: 3, cancel: 7, down: 5, pos: 7, neg: 5, slang: 20, joke: 17, chat: 26, caps: 1 }, peak: 23, late: .24, tap: .08, wait: 13 },
-    Bea:    { set: M, talk: 1.15, w: { plan: 4, maybe: 2, cancel: 1, down: 4, pos: 22, neg: 2, slang: 6, joke: 6, chat: 30, caps: 1 }, peak: 14, late: .01, tap: .38, wait: 5 },
-    Dani:   { set: Z, talk: .8, w: { plan: 2, maybe: 3, cancel: 3, down: 3, pos: 4, neg: 26, slang: 12, joke: 7, chat: 26, caps: 5 }, peak: 16, late: .06, tap: .07, wait: 9 },
-    Kofi:   { set: M, talk: .32, w: { plan: 3, maybe: 2, cancel: 1, down: 12, pos: 8, neg: 2, slang: 5, joke: 8, chat: 36, caps: 0 }, peak: 12, late: .01, tap: .22, wait: 48 },
-    Mom:    { set: X, talk: 1.5, w: { plan: 9, maybe: 2, cancel: 1, down: 5, pos: 20, neg: 3, slang: 3, joke: 5, chat: 40, caps: 1 }, peak: 9, late: 0, tap: .2, wait: 12 },
-    Dad:    { set: X, talk: .6, w: { plan: 4, maybe: 8, cancel: 3, down: 3, pos: 6, neg: 9, slang: 6, joke: 12, chat: 34, caps: 5 }, peak: 7, late: 0, tap: .1, wait: 70 },
-    'Grandma Lou': { set: X, talk: .55, w: { plan: 4, maybe: 3, cancel: 4, down: 5, pos: 30, neg: 3, slang: 12, joke: 9, chat: 24, caps: 6 }, peak: 6, late: 0, tap: .05, wait: 160 },
-    Nate:   { set: Z, talk: .7, w: { plan: 2, maybe: 9, cancel: 5, down: 4, pos: 5, neg: 8, slang: 22, joke: 10, chat: 26, caps: 1 }, peak: 22, late: .15, tap: .12, wait: 40 }
+    You:    { set: Z, talk: 1.0, w: { own: 8, plan: 5, maybe: 2, cancel: 2, down: 4, pos: 9, neg: 6, slang: 8, joke: 7, chat: 34, caps: 1 }, peak: 20, late: .05, tap: .16, wait: 6 },
+    Priya:  { set: Z, talk: 1.55, w: { own: 12, plan: 13, maybe: 2, cancel: .4, down: 6, pos: 13, neg: 4, slang: 6, joke: 5, chat: 34, caps: 2 }, peak: 18, late: .02, tap: .26, wait: 2 },
+    Marcus: { set: Z, talk: .95, w: { own: 14, plan: 2, maybe: 11, cancel: 2, down: 2, pos: 5, neg: 8, slang: 10, joke: 6, chat: 32, caps: .5 }, peak: 21, late: .09, tap: .10, wait: 21 },
+    Theo:   { set: Z, talk: .85, w: { own: 15, plan: 4, maybe: 3, cancel: 7, down: 5, pos: 7, neg: 5, slang: 20, joke: 17, chat: 26, caps: 1 }, peak: 23, late: .24, tap: .08, wait: 13 },
+    Bea:    { set: M, talk: 1.15, w: { own: 14, plan: 4, maybe: 2, cancel: 1, down: 4, pos: 22, neg: 2, slang: 6, joke: 6, chat: 30, caps: 1 }, peak: 14, late: .01, tap: .38, wait: 5 },
+    Dani:   { set: Z, talk: .8, w: { own: 14, plan: 2, maybe: 3, cancel: 3, down: 3, pos: 4, neg: 26, slang: 12, joke: 7, chat: 26, caps: 5 }, peak: 16, late: .06, tap: .07, wait: 9 },
+    Kofi:   { set: M, talk: .32, w: { own: 16, plan: 3, maybe: 2, cancel: 1, down: 12, pos: 8, neg: 2, slang: 5, joke: 8, chat: 36, caps: 0 }, peak: 12, late: .01, tap: .22, wait: 48 },
+    Mom:    { set: X, talk: 1.5, w: { own: 12, plan: 9, maybe: 2, cancel: 1, down: 5, pos: 20, neg: 3, slang: 3, joke: 5, chat: 40, caps: 1 }, peak: 9, late: 0, tap: .2, wait: 12 },
+    Dad:    { set: X, talk: .6, w: { own: 14, plan: 4, maybe: 8, cancel: 3, down: 3, pos: 6, neg: 9, slang: 6, joke: 12, chat: 34, caps: 5 }, peak: 7, late: 0, tap: .1, wait: 70 },
+    'Grandma Lou': { set: X, talk: .55, w: { own: 14, plan: 4, maybe: 3, cancel: 4, down: 5, pos: 30, neg: 3, slang: 12, joke: 9, chat: 24, caps: 6 }, peak: 6, late: 0, tap: .05, wait: 160 },
+    Nate:   { set: Z, talk: .7, w: { own: 14, plan: 2, maybe: 9, cancel: 5, down: 4, pos: 5, neg: 8, slang: 22, joke: 10, chat: 26, caps: 1 }, peak: 22, late: .15, tap: .12, wait: 40 }
   };
+  for (const k in cast) cast[k].own = OWN[k];
   const extra = (o) => ({ ...cast.You, ...o });
   Object.assign(cast, {
     Ines: extra({ talk: .7, set: Z, peak: 19 }), Jules: extra({ talk: .5, set: M, peak: 12, wait: 30 }), Omar: extra({ talk: .6, set: M, peak: 17, late: .03 }),
@@ -1382,7 +1733,7 @@ const PD_DEMO = (() => {
     const weighted = ws => { let s = 0; for (const w of ws) s += w; let x = r() * s; for (let i = 0; i < ws.length; i++) if ((x -= ws[i]) <= 0) return i; return ws.length - 1; };
     const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
     let id = 0;
-    const say = (who, kind, t) => { const g = 'd' + c.seed + '-' + id++; out.push({ t, who, text: pick(P[who].set[kind]), tap: 0, target: null, guid: g, media: false }); return g; };
+    const say = (who, kind, t) => { const g = 'd' + c.seed + '-' + id++; out.push({ t, who, text: pick(kind === 'own' ? P[who].own : P[who].set[kind]), tap: 0, target: null, guid: g, media: false }); return g; };
     for (let d = c.days; d >= 0; d--) {
       const day = new Date(day0); day.setDate(day.getDate() - d);
       const weekend = [0, 5, 6].includes(day.getDay()), season = 1 + .45 * Math.sin((day.getMonth() - 3) / 12 * 6.283) + (day.getMonth() === 11 ? .35 : 0);
@@ -1450,10 +1801,11 @@ const PD_DEMO = (() => {
   S = fresh();
 
   /* The exit gate. Everything leaving this worker passes through here, and any text that
-   * is not a name, a chat title or a word from our own slang list stops the message.
-   * Quotes pass only in Receipts mode. */
+   * is not a name, a chat title or a word from our own lists stops the message.
+   * Quotes and the chat's own phrases pass only in Receipts mode. */
   const known = new Set();
-  for (const s of PD_LEX.slang) { known.add(s.term); known.add(s.meaning); known.add(s.gen); }
+  for (const s of PD_LEX.slang) { known.add(s.term); known.add(s.meaning); }
+  for (const s of PD_LEX.said) known.add(s.term);
   const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'names', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
     'sunny', 'hater', 'slang', 'formal', 'yap', 'night', 'start', 'kill', 'double', 'slow', 'fast', 'hype', 'caps', 'lurk', 'not-sqlite', 'damaged', 'encoding',
     'no-table', 'not-messages', 'empty', 'unknown', 'too-big', 'gate', 'probe', '']);
@@ -1761,7 +2113,7 @@ const AWARDS = {
   clown:  { bird: 'puffin', trait: 'gets the laughs', why: 'Nicknamed the clown of the sea.', title: 'Class clown', ask: 'Who gets the laughs?', v: r => (r.score * 100).toFixed(1), unit: 'Laughs per 100 texts', small: 1, proof: r => `Got ${plural(r.n, 'laugh')} out of the group.`, how: 'Counts "haha" reactions, plus any "lmao", "I\'m dead" or skull emoji that lands within three minutes of their text.' },
   sunny:  { bird: 'canary', trait: 'ray of sunshine', why: 'Sings all day.', title: 'Ray of sunshine', ask: 'Who is the most positive?', v: r => (r.score > 0 ? '+' : '') + (r.score * 100).toFixed(0), unit: 'Mood score, from -100 to 100', proof: r => `${num(r.n)} kind, proud or happy texts.`, how: 'Each text gets a mood score from its words and emoji. This is the highest average. Sarcasm can fool it.' },
   hater:  { bird: 'grouse', trait: 'certified hater', why: 'Loves to grouse.', title: 'Certified hater', ask: 'Who complains the most?', v: r => (r.score * 100).toFixed(1), unit: 'Complaints per 100 texts', small: 1, proof: r => `${num(r.n)} complaints on record.`, how: 'The biggest share of texts that read as annoyed or grumpy. Texts about illness, loss or a crisis are never counted.' },
-  slang:  { bird: 'bluebird', trait: 'chronically online', why: 'Always tweeting.', title: 'Most chronically online', ask: 'Who is chronically online?', v: r => (r.score * 100).toFixed(1), unit: 'Slang words per 100 texts', small: 1, proof: r => `Used Gen Z slang ${plural(r.n, 'time')}.`, how: 'Counts words from our Gen Z slang list, per text sent.' },
+  slang:  { bird: 'bluebird', trait: 'chronically online', why: 'Always tweeting.', title: 'Most chronically online', ask: 'Who is chronically online?', v: r => (r.score * 100).toFixed(1), unit: 'Slang words per 100 texts', small: 1, proof: r => `Used slang ${plural(r.n, 'time')}.`, how: 'Counts words from our slang list, per text sent.' },
   formal: { bird: 'penguin', trait: 'signs every text', why: 'Dressed for dinner at all times.', title: 'Most likely to sign their texts', ask: 'Who texts like it\'s a letter?', v: r => (r.score * 100).toFixed(1), unit: 'Letter-style texts per 100', small: 1, proof: r => `${num(r.n)} texts with full punctuation, a greeting or a sign-off.`, how: 'Greetings, sign-offs, "..." and "Love, Mom" all count.' },
   yap:    { bird: 'macaw', trait: 'never stops talking', why: 'Never stops talking, and repeats the good bits.', title: 'Biggest yapper', ask: 'Who talks the most?', v: r => pct(r.n / Math.max(1, r.d)), unit: 'Share of the chat', proof: r => `${num(r.n)} texts. That's ${pct(r.n / Math.max(1, r.d))} of the whole chat.`, how: 'Most texts sent. That is the entire test.' },
   night:  { bird: 'owl', trait: 'up at 3 am', why: 'Up all night.', title: 'Night owl', ask: 'Who is up at 3 am?', v: r => pct(r.score), unit: 'Share of texts sent after midnight', small: 1, proof: r => `${num(r.n)} texts sent between midnight and 5 am.`, how: 'The share of each person\'s texts sent between midnight and 5 am, in your time zone.' },
@@ -1782,11 +2134,11 @@ const PLAIN = { pigeon: 'Always gets the message there.', sparrow: 'Always aroun
 
 const MODES = {
   numbers: { name: 'Just the numbers', far: 'From across the lake. It sees who texted and when, and never opens a single text.', line: 'Who texted and when. It never opens a single text.', tag: 'most private',
-    list: [[1, 'Who sent it and when'], [1, 'Reactions, and whether there was a photo'], [0, 'Never reads the words'], [0, 'No mood, plans or slang awards']] },
+    list: [[1, 'Who sent it and when'], [1, 'Reactions, and whether there was a photo'], [0, 'Never reads the words'], [0, 'No mood, plans or word cloud']] },
   gist: { name: 'The gist', far: 'Through binoculars. It reads each text once, scores it, and forgets it.', line: 'Reads each text once, scores it, forgets it.', tag: 'our pick',
-    list: [[1, 'Everything in Just the numbers'], [1, 'Reads words to score mood, plans and slang'], [0, 'Texts are never kept or shown'], [0, 'No quotes']] },
-  receipts: { name: 'Receipts', far: 'Up close. Everything in the gist, plus short quotes as proof.', line: 'The gist, plus short quotes as proof.', tag: 'most fun, least private',
-    list: [[1, 'Everything in The gist'], [1, 'Keeps a few short quotes until you close the tab'], [0, 'Phone numbers, emails and links are blanked out'], [0, 'Never quotes texts about illness, loss or a crisis']] }
+    list: [[1, 'Everything in Just the numbers'], [1, 'Reads words to score mood and plans, and count common words'], [0, 'Texts are never kept or shown'], [0, 'No quotes']] },
+  receipts: { name: 'Receipts', far: 'Up close. Everything in the gist, plus your chat\'s own phrases and short quotes as proof.', line: 'The gist, plus your own phrases and short quotes.', tag: 'most fun, least private',
+    list: [[1, 'Everything in The gist'], [1, 'Shows the chat\'s own phrases and a few short quotes until you close the tab'], [0, 'Phone numbers, emails and links are blanked out'], [0, 'Never quotes texts about illness, loss or a crisis']] }
 };
 
 const ERRORS = {
@@ -1800,6 +2152,276 @@ const ERRORS = {
   'too-big': 'That chat has more than 15 people. Pick a smaller one.',
   gate: 'A safety check stopped the results because they held text that shouldn\'t leave the reader. Try Just the numbers.'
 };
+
+/* What we noticed. Turns the tallies into lines about each person.
+ *
+ * Every line has to earn its place: it needs enough texts behind it, and the person has to stand
+ * out from the rest of the chat. The scores decide who gets which line, so the most telling ones
+ * go first, and no two people in a chat ever get the same wording.
+ *
+ * Lines are written without a subject ("Laughed at their own text 23 times"), so they work for
+ * "You" as well as for a name. */
+const NOTICE = (() => {
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const when = t => day(t, { month: 'long', day: 'numeric' });
+  const every = (n, d) => num(Math.max(2, d / n));
+  const you = i => i === 0 ? 'you' : nm(i);
+  const whose = i => i === 0 ? 'your' : nm(i) + (/s$/i.test(nm(i)) ? '\'' : '\'s');
+  const start = t => t[0].toUpperCase() + t.slice(1);
+  const long = ms => ms >= 2 * DAY ? plural(ms / DAY, 'day') : plural(ms / 36e5, 'hour');
+
+  // How far someone's rate is above everybody else's, in doublings, shrunk when there's little to go on.
+  function above(c, get, min = 5, floor = 1.25) {
+    const n = get(c.p); if (n < min) return 0;
+    const mine = n / c.p.msgs, rest = c.others.reduce((s, p) => s + get(p), 0), msgs = c.others.reduce((s, p) => s + p.msgs, 0);
+    const lift = mine / ((rest + 1) / (msgs + 30)); if (lift < floor) return 0;
+    return Math.min(3, Math.log2(lift)) * n / (n + 6);
+  }
+  // Someone's signature word. The bold version only when it's mostly theirs.
+  const sig = (c, bold, shared) => { const w = c.sig[0]; return w.mine / w.n >= .6 ? bold(w) : shared(w, w.lift < 2.5 ? 'twice' : num(w.lift) + ' times'); };
+  // "Everyone else needs", or in a chat of two, that one person.
+  const rest = (c, one, many) => c.many ? 'Everyone else ' + one : c.others[0].i ? nm(c.others[0].i) + ' ' + one : 'You ' + many;
+  const topic = (k, lines, min) => ({ id: 'topic' + k, tag: 'topic', words: 1, score: c => above(c, p => p.topics[k], min || 6), say: lines.map(f => c => f(c.p.topics[k], c)) });
+
+  /* id, tag (one kind of joke per person where possible), like (the award it overlaps with),
+   * words (needs the words read), score (0 means it isn't true enough to say) and the lines. */
+  const LINES = [
+    /* plans */
+    { id: 'selfcancel', tag: 'plans', words: 1, score: c => c.p.ownCancel >= 2 ? 1.5 + Math.min(1.2, c.p.ownCancel / 5) : 0, say: [
+      c => `Suggested the plan, then backed out of it. ${plural(c.p.ownCancel, 'separate time')}.`,
+      c => `Bailed on ${plural(c.p.ownCancel, 'plan')} that ${c.p.ownCancel === 1 ? 'was' : 'were'} ${c.their} own idea.`] },
+    { id: 'toughroom', tag: 'plans', words: 1, score: c => c.p.plans >= 6 && c.p.planYes / c.p.plans < .5 && c.p.planYes < c.p.plans ? 1.7 * (1 - c.p.planYes / c.p.plans) : 0, say: [
+      c => `Pitched ${num(c.p.plans)} plans. ${c.p.planYes ? num(c.p.planYes) : 'None'} got a yes. Tough room.`,
+      c => `${num(c.p.plans - c.p.planYes)} of ${c.their} ${num(c.p.plans)} plans never got a single yes. Keeps pitching anyway.`] },
+    { id: 'goodpitch', tag: 'plans', words: 1, score: c => c.p.plans >= 6 && c.p.planYes / c.p.plans >= .6 ? 1.3 * c.p.planYes / c.p.plans : 0, say: [
+      c => `Gets a yes on ${pct(c.p.planYes / c.p.plans)} of ${c.their} plans. Should be running something bigger than this chat.`,
+      c => `${num(c.p.planYes)} of ${c.their} ${num(c.p.plans)} plans got a yes. Knows exactly what this group will leave the house for.`] },
+    { id: 'lateplan', tag: 'plans', words: 1, score: c => above(c, p => p.latePlans, 3), say: [
+      c => `Floated ${plural(c.p.latePlans, 'plan')} after 10 pm. Most people already had their socks off.`,
+      c => `${plural(c.p.latePlans, 'plan')} proposed after 10 pm. Thinks the night is young. The night disagrees.`] },
+    { id: 'optimist', tag: 'plans', like: 'cancel', words: 1, score: c => c.p.downs >= 5 && c.p.cancels >= 5 ? Math.min(1.9, .7 + c.p.cancels / c.p.downs) : 0, say: [
+      c => `Said yes ${num(c.p.downs)} times and backed out ${num(c.p.cancels)} times. An optimist until about 6 pm.`,
+      c => `${num(c.p.downs)} yeses, ${num(c.p.cancels)} cancellations. Believes in every plan right up to the shoes.`] },
+    { id: 'maybeyes', tag: 'plans', like: 'maybe', words: 1, score: c => c.p.maybes >= 5 && c.p.maybes > c.p.downs ? Math.min(2, .8 + c.p.maybes / (c.p.downs + 3) / 3) : 0, say: [
+      c => `${num(c.p.maybes)} maybes, ${num(c.p.downs)} yeses. The calendar has been "getting checked" this whole time.`,
+      c => `Answered with a maybe ${num(c.p.maybes)} times. Waiting to see if anyone better texts.`] },
+    { id: 'apology', tag: 'plans', words: 1, score: c => c.p.cancels >= 6 && c.p.sorry < c.p.cancels * .6 ? 1.2 : 0, say: [
+      c => `Backed out ${num(c.p.cancels)} times. ${c.p.sorry ? `Said sorry ${num(c.p.sorry)}. We noticed the gap` : 'Never said sorry. We noticed'}.`] },
+
+    /* people */
+    { id: 'pace', tag: 'people', score: c => c.many && c.p.pace && c.p.pace.slow.ms >= c.p.pace.quick.ms * 1.5 && c.p.pace.slow.ms - c.p.pace.quick.ms >= 9e4 ? Math.min(2.2, .9 + Math.log2(c.p.pace.slow.ms / c.p.pace.quick.ms) * .6) : 0, say: [
+      c => `Usually answers ${you(c.p.pace.quick.who)} in ${wait(c.p.pace.quick.ms)} and ${you(c.p.pace.slow.who)} in ${wait(c.p.pace.slow.ms)}. ${start(you(c.p.pace.slow.who))} should probably not read this.`,
+      c => `Reply time for ${you(c.p.pace.quick.who)}: ${wait(c.p.pace.quick.ms)}. For ${you(c.p.pace.slow.who)}: ${wait(c.p.pace.slow.ms)}. There is a list, and ${c.p.pace.slow.who === 0 ? 'you are' : you(c.p.pace.slow.who) + ' is'} at the bottom of it.`,
+      c => `${start(you(c.p.pace.slow.who))} ${c.p.pace.slow.who ? 'waits' : 'wait'} ${wait(c.p.pace.slow.ms)} for an answer. ${start(you(c.p.pace.quick.who))} ${c.p.pace.quick.who ? 'gets' : 'get'} one in ${wait(c.p.pace.quick.ms)}. Interesting.`,
+      c => `Has a favorite. ${start(you(c.p.pace.quick.who))} ${c.p.pace.quick.who ? 'hears' : 'hear'} back in ${wait(c.p.pace.quick.ms)}. The slowest lane is ${wait(c.p.pace.slow.ms)}, reserved for ${you(c.p.pace.slow.who)}.`] },
+    { id: 'onesided', tag: 'people', score: c => { const o = c.crush; return o && o.gave >= 8 && o.gave >= o.got * 1.8 ? Math.min(2.2, .8 + Math.log2(o.gave / (o.got + 1)) * .5) : 0; }, say: [
+      c => `Laughed at ${whose(c.crush.who)} texts ${num(c.crush.gave)} times. Got ${num(c.crush.got)} back.`,
+      c => `${num(c.crush.gave)} laughs sent to ${you(c.crush.who)}, ${num(c.crush.got)} returned. At some point that's a subscription.`,
+      c => `${start(whose(c.crush.who))} best audience: ${num(c.crush.gave)} laughs given, ${num(c.crush.got)} received.`] },
+    { id: 'fan', tag: 'people', score: c => c.fan && c.many && c.fan.n >= 8 && c.fan.n / c.p.laughs >= .34 ? .7 + c.fan.n / c.p.laughs : 0, say: [
+      c => `${pct(c.fan.n / c.p.laughs)} of ${c.their} laughs come from ${you(c.fan.who)}. Every comic needs one.`,
+      c => `Without ${you(c.fan.who)}, ${c.their} laugh count drops from ${num(c.p.laughs)} to ${num(c.p.laughs - c.fan.n)}. Be nice to ${c.fan.who ? you(c.fan.who) : 'your audience of one'}.`] },
+    { id: 'unpaid', tag: 'people', like: 'hype', score: c => c.p.given >= 25 && c.p.given >= c.p.got * 1.4 ? Math.min(1.9, .7 + c.p.given / (c.p.got + 1) / 3) : 0, say: [
+      c => `Gave out ${num(c.p.given)} reactions and got ${num(c.p.got)} back. Unpaid internship.`,
+      c => `${num(c.p.given)} reactions out, ${num(c.p.got)} in. The kindest person here is running at a loss.`] },
+    { id: 'surplus', tag: 'people', score: c => c.p.got >= 25 && c.p.got >= c.p.given * 1.7 ? Math.min(1.8, .6 + c.p.got / (c.p.given + 1) / 4) : 0, say: [
+      c => `Collected ${num(c.p.got)} reactions and gave back ${num(c.p.given)}. Has never once left a tip.`,
+      c => `${num(c.p.got)} reactions received, ${num(c.p.given)} given. Reads the reviews, doesn't write any.`] },
+
+    /* habits */
+    { id: 'ownlaugh', tag: 'habit', words: 1, score: c => c.p.ownLaugh >= 3 ? above(c, p => p.ownLaugh, 3, 1.05) + .7 : 0, say: [
+      c => `Laughed at ${c.their} own text ${num(c.p.ownLaugh)} times. Somebody had to.`,
+      c => `${num(c.p.ownLaugh)} times, the first person to laugh at ${c.their} joke was the person who wrote it.`] },
+    { id: 'nudge', tag: 'habit', words: 1, score: c => c.p.nudges >= 2 ? above(c, p => p.nudges, 2) * 1.15 + .5 : 0, say: [
+      c => `Has sent a bare "?" or "hello??" ${num(c.p.nudges)} times. Chilling every time.`,
+      c => `${num(c.p.nudges)} texts that were just "?" or "hello?". Somebody somewhere was in trouble.`] },
+    { id: 'run', tag: 'habit', like: 'double', score: c => c.p.run && c.p.run.n >= 4 && c.p.run.n >= c.best(p => p.run ? p.run.n : 0) ? 1 + Math.min(1, c.p.run.n / 12) : 0, say: [
+      c => `Once sent ${num(c.p.run.n)} texts in a row with nobody answering. ${start(when(c.p.run.t))}. A one-person show.`,
+      c => `Held the floor for ${num(c.p.run.n)} straight texts on ${when(c.p.run.t)}. No further questions.`] },
+    { id: 'gone', tag: 'habit', score: c => c.p.gone && c.p.gone.ms >= 3 * DAY && c.p.gone.missed >= 15 ? Math.min(2, .6 + c.p.gone.missed / 120 + c.p.gone.ms / DAY / 40) : 0, say: [
+      c => `Vanished for ${long(c.p.gone.ms)}, missed ${num(c.p.gone.missed)} texts, and strolled back in on ${when(c.p.gone.t)}.`,
+      c => `Went dark for ${long(c.p.gone.ms)}. ${num(c.p.gone.missed)} texts went by. Resurfaced ${when(c.p.gone.t)}, no explanation on file.`,
+      c => `Longest disappearance: ${long(c.p.gone.ms)} and ${num(c.p.gone.missed)} texts, ending ${when(c.p.gone.t)}. Witness protection is only a theory.`] },
+    { id: 'hung', tag: 'habit', words: 1, score: c => above(c, p => p.hung, 3) ? above(c, p => p.hung, 3) + .3 : 0, say: [
+      c => `Asked ${num(c.p.hung)} questions that got six hours of silence or more. Still waiting on a couple.`,
+      c => `${num(c.p.hung)} of ${c.their} questions killed the chat for hours. One of them was probably important.`] },
+    { id: 'late', tag: 'habit', words: 1, score: c => above(c, p => p.late, 5) * 1.1, say: [
+      c => `Said some version of "on my way" ${num(c.p.late)} times. We can't confirm how many were sent from the couch.`,
+      c => `Claimed to be minutes away ${num(c.p.late)} times. Minutes from what was never specified.`] },
+    { id: 'fix', tag: 'habit', words: 1, score: c => above(c, p => p.fixes, 3) * .9, say: [
+      c => `Went back to correct ${c.their} own typo ${num(c.p.fixes)} times. Nobody had said anything.`,
+      c => `${num(c.p.fixes)} asterisk corrections. Would rather be late than misspelled.`] },
+    { id: 'stretch', tag: 'habit', words: 1, score: c => above(c, p => p.stretch, 6) * .7, say: [
+      c => `Dragged out a word like thiiiis ${num(c.p.stretch)} times. The keyboard would like a word.`] },
+    { id: 'bangs', tag: 'habit', words: 1, score: c => above(c, p => p.bangs, 12) * .85, say: [
+      c => `${pct(c.p.bangs / c.p.msgs)} of ${c.their} texts have an exclamation point! Even the logistics!`,
+      c => `Used an exclamation point in ${num(c.p.bangs)} texts! Everything is fine! Better than fine!`] },
+    { id: 'thumbs', tag: 'habit', score: c => c.p.given >= 15 && c.p.taps[1] / c.p.given >= .34 && c.p.taps[1] / c.p.given >= c.best(p => p.given >= 15 ? p.taps[1] / p.given : 0) ? .7 + c.p.taps[1] / c.p.given : 0, say: [
+      c => `${pct(c.p.taps[1] / c.p.given)} of ${c.their} reactions are a thumbs up. Reacts like a regional manager.`] },
+    { id: 'boo', tag: 'habit', score: c => above({ ...c, p: c.p }, p => p.taps[2], 3) * 1.1, say: [
+      c => `Handed out ${plural(c.p.taps[2], 'thumbs down', 'thumbs down')}. To friends. In writing.`] },
+    { id: 'huh', tag: 'habit', score: c => above(c, p => p.taps[5], 4) * .85, say: [
+      c => `Reacted with a question mark ${num(c.p.taps[5])} times. Reads every text like it's evidence.`] },
+    { id: 'questions', tag: 'habit', words: 1, score: c => above(c, p => p.questions, 15, 1.2) * .9, say: [
+      c => `${pct(c.p.questions / c.p.msgs)} of ${c.their} texts are questions. This is a group chat, not a deposition.`,
+      c => `Asked ${num(c.p.questions)} questions. Volunteered very little.`] },
+
+    /* time */
+    { id: 'night', tag: 'time', like: 'night', score: c => above(c, p => p.nightN, 8), say: [
+      c => `${num(c.p.nightN)} texts between midnight and 5 am. Not one of them was urgent.`,
+      c => `One in ${every(c.p.nightN, c.p.msgs)} texts goes out after midnight. ${start(c.their)} best thinking, and also this.`] },
+    { id: 'early', tag: 'time', score: c => above(c, p => p.early, 8), say: [
+      c => `${num(c.p.early)} texts before 8 am. A threat to everyone with their sound on.`,
+      c => `Has texted this chat before 8 am ${num(c.p.early)} times. That should need a permit.`] },
+    { id: 'office', tag: 'time', score: c => above(c, p => p.office, 30, 1.15) * 1.3, say: [
+      c => `Sent ${num(c.p.office)} texts between 9 and 5 on weekdays. Somebody is paying for that.`,
+      c => `${pct(c.p.office / c.p.msgs)} of ${c.their} texts happen during work hours. This chat is the job now.`] },
+    { id: 'dow', tag: 'time', score: c => { const m = Math.max(...c.p.dow), s = m / c.p.msgs; return c.p.msgs >= 60 && s >= .2 ? .3 + (s - .143) * 7 : 0; }, say: [
+      c => `${pct(Math.max(...c.p.dow) / c.p.msgs)} of ${c.their} texts land on a ${c.topDay}. Whatever happens on ${c.topDay}s, this chat hears about it.`,
+      c => `Comes alive on ${c.topDay}s: ${num(Math.max(...c.p.dow))} texts. ${c.lowDay}s get ${num(Math.min(...c.p.dow))}.`] },
+    { id: 'hour', tag: 'time', score: c => { const s = c.p.hours[c.peak] / c.p.msgs; return c.p.msgs >= 60 && s >= .11 ? .4 + (s - .09) * 9 : 0; }, say: [
+      c => `Clocks in at ${hour(c.peak)}. ${pct(c.p.hours[c.peak] / c.p.msgs)} of everything goes out in that one hour.`,
+      c => `If it's ${hour(c.peak)}, expect a text. ${num(c.p.hours[c.peak])} of them so far landed in that hour.`] },
+    { id: 'am', tag: 'time', words: 1, score: c => { const am = c.p.amNeg / c.p.amN, rest = (c.p.negN - c.p.amNeg) / (c.p.msgs - c.p.amN); return c.p.amNeg >= 6 && c.p.msgs - c.p.amN >= 40 && am >= rest * 1.3 ? .6 + am / (rest + .01) * .4 : 0; }, say: [
+      c => `${pct(c.p.amNeg / c.p.amN)} of ${c.their} texts before 11 am are complaints. It's ${pct((c.p.negN - c.p.amNeg) / (c.p.msgs - c.p.amN))} after that. Approach after coffee.`] },
+    { id: 'slow', tag: 'time', like: 'slow', score: c => c.p.reply && c.restReply && c.p.reply >= c.restReply * 1.6 && c.p.reply > 5 * 6e4 ? Math.min(2, .6 + Math.log2(c.p.reply / c.restReply) * .6) : 0, say: [
+      c => `Usually takes ${wait(c.p.reply)} to answer. ${rest(c, 'manages', 'manage')} in ${wait(c.restReply)}. The phone was in ${c.their} hand.`,
+      c => `${wait(c.p.reply)} is a normal wait. ${rest(c, 'takes', 'take')} ${wait(c.restReply)}. "Just saw this" is a lifestyle.`] },
+    { id: 'fast', tag: 'time', like: 'fast', score: c => c.p.reply && c.restReply && c.p.reply <= c.restReply / 1.5 ? .8 + Math.min(.7, c.restReply / c.p.reply / 6) : 0, say: [
+      c => `Usually answers in ${wait(c.p.reply)}. ${rest(c, 'needs', 'need')} ${wait(c.restReply)}. Has never been away from the phone.`] },
+
+    /* words */
+    { id: 'sig', tag: 'word', words: 1, score: c => c.sig[0] ? Math.min(2.1, .7 + c.sig[0].lift / 5) * c.sig[0].mine / (c.sig[0].mine + 4) : 0, say: [
+      c => sig(c, w => w.mine === w.n ? `The only one here who says "${w.word}". ${num(w.n)} times, and nobody has joined in.` : `Owns "${w.word}". ${num(w.mine)} of the chat's ${num(w.n)} are ${c.theirs}.`, (w, x) => `Says "${w.word}" about ${x} as often as anyone else here. Would not last a week without it.`),
+      c => sig(c, w => `"${start(w.word)}" came up ${num(w.n)} times in this chat. ${w.mine === w.n ? 'Every single one was' : num(w.mine) + ' were'} ${c.theirs}. At this point it's a ringtone.`, (w, x) => `Reaches for "${w.word}" ${x} as often as the rest of the chat. Has other words. Chooses not to use them.`),
+      c => sig(c, w => `Take away "${w.word}" and ${num(w.mine)} of ${c.their} texts fall apart.`, (w, x) => `${num(w.mine)} uses of "${w.word}", ${x} the normal rate for this chat.`),
+      c => sig(c, w => `${num(w.mine)} uses of "${w.word}". Should be getting royalties.`, (w, x) => `Will find a way to work in "${w.word}". ${num(w.mine)} times and counting.`),
+      c => sig(c, w => `Says "${w.word}" so much (${num(w.mine)} times) that it might be a password.`, w => `Keeps "${w.word}" in heavy rotation: ${num(w.mine)} times.`)] },
+    { id: 'origin', tag: 'word', words: 1, score: c => c.origin ? 1.1 + Math.min(.7, c.origin.n / 120) : 0, say: [
+      c => `First person here to say "${c.origin.word}", on ${when(c.origin.t)}. It has come up ${num(c.origin.n)} times since. This is ${c.their} fault.`,
+      c => `Brought "${c.origin.word}" into the chat on ${when(c.origin.t)}. ${num(c.origin.n)} uses later, there's no going back.`] },
+    { id: 'emoji', tag: 'word', words: 1, score: c => { const e = c.p.emoji[0]; return e && e[1] >= 6 && e[1] / e[2] >= .3 ? .6 + e[1] / e[2] : 0; }, say: [
+      c => `Sent ${num(c.p.emoji[0][1])} of the chat's ${num(c.p.emoji[0][2])} ${c.p.emoji[0][0]}. The main supplier.`,
+      c => `${c.p.emoji[0][0]} is basically a signature at this point: ${num(c.p.emoji[0][1])} so far.`,
+      c => `If there's a ${c.p.emoji[0][0]}, it's ${pct(c.p.emoji[0][1] / c.p.emoji[0][2])} likely to be ${c.theirs}.`] },
+    { id: 'noemoji', tag: 'word', words: 1, score: c => c.p.msgs >= 150 && c.p.emojiAll <= c.p.msgs / 200 && c.others.reduce((s, p) => s + p.emojiAll, 0) > 30 ? 1.3 : 0, say: [
+      c => `${c.p.emojiAll ? 'Only ' + plural(c.p.emojiAll, 'emoji', 'emoji') : 'Not one emoji'} in ${num(c.p.msgs)} texts. You just have to guess how that went.`] },
+    { id: 'longest', tag: 'word', words: 1, score: c => c.p.longest && c.p.longest.n >= 45 && c.p.longest.n >= c.best(p => p.longest ? p.longest.n : 0) ? 1.5 : 0, say: [
+      c => `Wrote the longest text in the chat: ${num(c.p.longest.n)} words on ${when(c.p.longest.t)}. That was a phone call.`] },
+    { id: 'wordy', tag: 'word', words: 1, score: c => c.p.msgs >= 30 && c.p.wpm >= c.restWpm * 1.3 ? .5 + c.p.wpm / c.restWpm * .4 : 0, say: [
+      c => `Averages ${c.p.wpm.toFixed(1)} words a text. ${rest(c, 'gets', 'get')} by on ${c.restWpm.toFixed(1)}.`] },
+    { id: 'ones', tag: 'word', words: 1, score: c => above(c, p => p.ones, 12) * .95, say: [
+      c => `${pct(c.p.ones / c.p.msgs)} of ${c.their} texts are one word long. Pays by the letter.`,
+      c => `Sent ${num(c.p.ones)} one-word texts. Next.`] },
+    { id: 'swears', tag: 'word', words: 1, score: c => above(c, p => p.swears, 5), say: [
+      c => `Swears once every ${every(c.p.swears, c.p.msgs)} texts. That's the version for company.`,
+      c => `${num(c.p.swears)} texts with a swear in them. The jar would have paid for a trip by now.`] },
+    { id: 'clean', tag: 'word', words: 1, score: c => c.p.msgs >= 150 && !c.p.swears && c.others.reduce((s, p) => s + p.swears, 0) >= 15 ? .85 : 0, say: [
+      c => `Zero swears in ${num(c.p.msgs)} texts. ${c.many ? 'Everyone else' : start(you(c.others[0].i))}: ${num(c.others.reduce((s, p) => s + p.swears, 0))}.`] },
+    { id: 'sorry', tag: 'word', words: 1, score: c => above(c, p => p.sorry, 6), say: [
+      c => `One apology every ${every(c.p.sorry, c.p.msgs)} texts. For what, exactly?`,
+      c => `Said sorry ${num(c.p.sorry)} times. We'd accept a change in behavior instead.`] },
+    { id: 'thanks', tag: 'word', words: 1, score: c => above(c, p => p.thanks, 6) * .75, say: [
+      c => `Said thank you ${num(c.p.thanks)} times. Somebody raised ${c.p.i ? 'this one' : 'you'} right.`] },
+    { id: 'loves', tag: 'word', words: 1, score: c => above(c, p => p.loves, 6), say: [
+      c => `Said "love you" ${num(c.p.loves)} times. ${c.many ? 'Everyone else combined' : start(you(c.others[0].i))}: ${num(c.others.reduce((s, p) => s + p.loves, 0))}.`,
+      c => `Good for a "love you" once every ${every(c.p.loves, c.p.msgs)} texts. Has not been told to stop. Should not be.`] },
+
+    /* the big ones from the awards, for anyone the rest didn't catch */
+    { id: 'share', tag: 'size', like: 'yap', score: c => c.many && c.p.share >= 1.4 / c.n ? .5 + c.p.share * c.n * .4 : 0, say: [
+      c => `A fair share of this chat is ${pct(1 / c.n)}. Sent ${pct(c.p.share)}. Has things to say.`] },
+    { id: 'quiet', tag: 'size', like: 'lurk', score: c => c.many && c.p.share <= .55 / c.n ? 1.1 : 0, say: [
+      c => `${pct(c.p.share)} of the texts, 100% of the information.`,
+      c => `Sent ${num(c.p.msgs)} texts while everyone else sent ${num(c.total - c.p.msgs)}. Could testify.`] },
+    { id: 'kill', tag: 'size', like: 'kill', score: c => above(c, p => p.kills, 6), say: [
+      c => `The chat went silent for hours right after ${c.their} text ${num(c.p.kills)} times. Could be a coincidence. Isn't.`] },
+    { id: 'starts', tag: 'size', like: 'start', score: c => above(c, p => p.starts, 8, 1.15), say: [
+      c => `Broke ${num(c.p.starts)} long silences. Take that away and this is a list of phone numbers.`] },
+    { id: 'photos', tag: 'size', score: c => above(c, p => p.media, 10), say: [
+      c => `Sent ${num(c.p.media)} photos or files. Storage is ${c.p.i ? 'somebody else\'s' : 'everyone else\'s'} problem.`] },
+    { id: 'grump', tag: 'size', like: 'hater', words: 1, score: c => above(c, p => p.negN, 10, 1.2), say: [
+      c => `One complaint every ${every(c.p.negN, c.p.msgs)} texts. You could set a clock by it.`] },
+    { id: 'sun', tag: 'size', like: 'sunny', words: 1, score: c => above(c, p => p.posN, 12, 1.2), say: [
+      c => `One nice text in every ${every(c.p.posN, c.p.msgs)}. Suspiciously well adjusted.`] },
+    { id: 'plain', tag: 'size', score: c => c.p.msgs >= 20 ? .12 : 0, say: [
+      c => `Middle of the pack on almost everything we counted. Either balanced or very careful.`,
+      c => `${num(c.p.msgs)} texts and nothing incriminating. We checked twice.`] },
+
+    /* what they go on about */
+    topic(0, [(n, c) => `Brought up food in ${num(n)} texts. Every conversation is a route to a snack.`, n => `${num(n)} texts about food. Fed or not, still thinking about it.`]),
+    topic(1, [n => `Mentioned being tired or asleep ${num(n)} times. Was awake for all of them.`, n => `${num(n)} texts about sleep. A devoted fan who rarely gets to see it live.`]),
+    topic(2, [n => `Brought up work ${num(n)} times. Has not quit once.`, n => `${num(n)} texts about work. This chat is not on the clock.`]),
+    topic(3, [n => `${num(n)} mentions of class, exams or homework. Grades not included.`]),
+    topic(4, [n => `Brought up money ${num(n)} times. Check your Venmo requests.`]),
+    topic(5, [n => `${num(n)} mentions of drinks, bars or hangovers. We're only counting.`]),
+    topic(6, [n => `Mentioned the gym or a workout ${num(n)} times. Attendance could not be confirmed.`, n => `${num(n)} gym texts. The gym has no comment.`]),
+    topic(7, [n => `Brought up a dog or a cat ${num(n)} times. Correct behavior.`, n => `${num(n)} pet mentions. The animal should have its own bird by now.`]),
+    topic(8, [n => `${num(n)} texts about dates, crushes or an ex. The chat is owed a season finale.`], 4),
+    topic(9, [n => `Games, movies and shows came up ${num(n)} times. Has seen it. Will tell you.`]),
+    topic(10, [n => `${num(n)} texts about flights, traffic or parking. The journey is the whole story.`]),
+    topic(11, [n => `Reported on the weather ${num(n)} times. The rest of the chat also has windows.`])
+  ];
+
+  // The word each person leans on hardest, compared with everyone else.
+  function signature(p, others, vocab, many) {
+    const rest = others.reduce((s, o) => s + o.msgs, 0);
+    return vocab.filter(v => v.by[p.i] >= 4).map(v => {
+      const mine = v.by[p.i], lift = (mine / p.msgs) / ((v.n - mine + .5) / (rest + 20));
+      return { word: v.own ? v.text : v.term, own: !!v.own, n: v.n, mine, lift, rank: Math.log2(lift) * Math.sqrt(mine) * (v.own ? .9 : 1) };
+    }).filter(v => v.lift >= (many ? 1.8 : 1.5)).sort((a, b) => b.rank - a.rank);
+  }
+
+  function build(R) {
+    const here = R.people.filter(p => p.msgs > 0), vocab = shownWords(R), out = new Map(), numbersOnly = R.mode === 'numbers';
+    const ctx = here.map(p => {
+      const others = here.filter(o => o !== p), peak = p.hours.indexOf(Math.max(...p.hours));
+      const mid = a => { const s = a.filter(Boolean).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+      const pairs = others.map(o => ({ who: o.i, gave: p.laughsAt[o.i], got: o.laughsAt[p.i] })).sort((a, b) => (b.gave - b.got) - (a.gave - a.got));
+      const fans = others.map(o => ({ who: o.i, n: o.laughsAt[p.i] })).sort((a, b) => b.n - a.n);
+      // "First to say it" only holds if these dates reach back to the start of the chat, and not in its opening days.
+      const firsts = R.whole ? vocab.filter(v => (v.own || v.meaning) && v.first.who === p.i && v.n >= 12 && v.by[p.i] / v.n < .6 && v.by.filter(Boolean).length > 2 && v.first.t > R.first + (R.last - R.first) * .04).sort((a, b) => b.n - a.n) : [];
+      return { p, others, n: here.length, many: here.length > 2, total: R.total, peak, topDay: DAYS[p.dow.indexOf(Math.max(...p.dow))], lowDay: DAYS[p.dow.indexOf(Math.min(...p.dow))],
+        their: p.i ? 'their' : 'your', theirs: p.i ? 'theirs' : 'yours', best: f => Math.max(...here.map(f)),
+        restReply: mid(others.map(o => o.reply)), restWpm: others.reduce((s, o) => s + o.wpm * o.msgs, 0) / Math.max(1, others.reduce((s, o) => s + o.msgs, 0)),
+        crush: pairs[0], fan: fans[0], sig: signature(p, others, vocab, here.length > 2), origin: firsts[0] && { word: firsts[0].own ? firsts[0].text : firsts[0].term, t: firsts[0].first.t, n: firsts[0].n } };
+    });
+    const pool = [];
+    for (const c of ctx) {
+      out.set(c.p.i, { lines: [], sig: c.sig.slice(0, 5) });
+      if (c.p.msgs < 12 || !c.others.length) continue;
+      const won = new Set(wonBy(c.p.i).map(a => a.id));
+      for (const L of LINES) { if (L.words && numbersOnly) continue; const v = L.score(c); if (v > 0 && Number.isFinite(v)) pool.push({ c, L, v: v * (L.like && won.has(L.like) ? .6 : 1) }); }
+    }
+    // Hand them out a round at a time, best first, so nobody ends up with only scraps.
+    const used = new Map(), usedWords = new Set();
+    for (let round = 0; round < 7; round++) {
+      const waiting = new Set(ctx.map(c => c.p.i));
+      while (waiting.size) {
+        let best = null, top = 0;
+        for (const q of pool) {
+          const i = q.c.p.i, mine = out.get(i).lines, u = used.get(q.L.id) || 0;
+          if (!waiting.has(i) || u >= q.L.say.length || mine.some(l => l.id === q.L.id)) continue;
+          if (q.L.id === 'plain' && mine.length) continue;
+          if (q.L.id === 'sig' && usedWords.has(q.c.sig[0].word)) continue;
+          // Don't make the same point about someone twice.
+          if (q.L.id === 'sig' && mine.some(l => l.text.toLowerCase().includes(q.c.sig[0].word))) continue;
+          if (q.L.tag === 'topic' && mine.some(l => l.id === 'sig') && q.L.say[u](q.c).toLowerCase().includes(q.c.sig[0].word)) continue;
+          const v = q.v * .7 ** u * .62 ** mine.filter(l => l.tag === q.L.tag).length;
+          if (v > top) { top = v; best = q; }
+        }
+        if (!best || (round > 2 && top < .3)) break;
+        const u = used.get(best.L.id) || 0; used.set(best.L.id, u + 1);
+        if (best.L.id === 'sig') usedWords.add(best.c.sig[0].word);
+        out.get(best.c.p.i).lines.push({ id: best.L.id, tag: best.L.tag, text: best.L.say[u](best.c) });
+        waiting.delete(best.c.p.i);
+      }
+    }
+    return out;
+  }
+  return { build, LINES };
+})();
+// The chat's own phrases can hold names, so they only show while names do.
+function shownWords(R) { return R.vocab.filter(v => !v.own || S.show === 'names'); }
 
 /* The charts inside the guide. */
 
@@ -1909,13 +2531,48 @@ function standings(rows, A) {
   return h('div', { class: 'standings' }, h('p', {}, A.unit), h('ul', { class: 'bars' }, rows.slice(0, 6).map((r, i) => h('li', { class: i ? '' : 'on' }, h('span', { class: 'n' }, nm(r.who)), h('span', { class: 'bar', css: { width: Math.max(1, Math.max(0, vals[i]) / max * 100).toFixed(1) + '%' } }), h('span', { class: 'v' }, r.score === null ? 'n/a' : A.v(r))))));
 }
 
+/* The word cloud. The biggest word goes in the middle, and each one after it walks outward in a
+ * widening oval until it finds a gap. Same words in, same picture out. */
+function cloud(list, count, on, owned, onPick) {
+  const phone = innerWidth < 560, W = phone ? 380 : 760, H = phone ? 500 : 590, g = h('canvas').getContext('2d');
+  const top = count(list[0]), low = count(list[list.length - 1]), lo = phone ? 18 : 20, font = (z, own) => own ? `italic 500 ${z}px Vollkorn, Georgia, serif` : `800 ${z}px Vollkorn, Georgia, serif`;
+  const size = (n, hi) => lo + (hi - lo) * ((n - low) / Math.max(1, top - low)) ** .85;
+  let best = [];
+  for (let hi = phone ? 76 : 128; hi > lo; hi *= .9) {
+    const put = [];
+    for (const v of list) {
+      const own = owned(v), text = wordOf(v); let z = top === low ? Math.min(hi, 40) : size(count(v), hi);
+      g.font = font(100, own); const m = g.measureText(text); z = Math.min(z, W * .62 / (m.width / 100));
+      const w = m.width * z / 100, up = m.actualBoundingBoxAscent * z / 100, down = m.actualBoundingBoxDescent * z / 100, padX = 7, padY = 5;
+      for (let k = 0; k < 2600; k++) {
+        const a = k * .23, r = 2.1 * Math.sqrt(k) * 2.4, x = W / 2 + r * Math.cos(a) * (W / H) - w / 2, y = H / 2 + r * Math.sin(a) + (up - down) / 2;
+        const box = [x - padX, y - up - padY, x + w + padX, y + down + padY];
+        if (box[0] < 0 || box[1] < 0 || box[2] > W || box[3] > H || put.some(q => q.box[0] < box[2] && q.box[2] > box[0] && q.box[1] < box[3] && q.box[3] > box[1])) continue;
+        put.push({ v, own, z, x, y, box, text }); break;
+      }
+    }
+    if (put.length > best.length) best = put;
+    // Losing a couple of the smallest words is worth it to keep the big ones big.
+    if (put.length >= list.length * .92) break;
+  }
+  const y0 = Math.min(...best.map(q => q.box[1])), y1 = Math.max(...best.map(q => q.box[3]));
+  return s('svg', { viewBox: `0 ${y0.toFixed(0)} ${W} ${(y1 - y0).toFixed(0)}`, class: 'cloud', role: 'group', 'aria-label': 'Word cloud. Bigger words come up more.' }, best.map(q => {
+    const act = () => onPick(q.v.id), sel = q.v.id === on;
+    const e = s('g', { role: 'button', tabindex: 0, class: q.own ? 'own' : '', 'aria-pressed': String(sel), 'aria-label': `${q.text}, ${plural(count(q.v), 'time')}`, 'data-k': 'word' + q.v.id },
+      s('rect', { x: q.box[0].toFixed(1), y: q.box[1].toFixed(1), width: (q.box[2] - q.box[0]).toFixed(1), height: (q.box[3] - q.box[1]).toFixed(1), rx: 5 }),
+      s('text', { x: q.x.toFixed(1), y: q.y.toFixed(1), 'font-size': q.z.toFixed(1) }, q.text));
+    e.addEventListener('click', act); e.addEventListener('keydown', k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); act(); } });
+    return e;
+  }));
+}
+
 /* What the page knows. It lives in memory only: no cookies, no storage, nothing saved. */
 // The copy hosted on claude.ai. Pages there can't start downloads, and visitors can leave comments.
 const ONLINE = document.documentElement.hasAttribute('data-online');
 const DAY = 864e5;
 const RANGES = [['30', '30 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All'], ['custom', 'Custom']];
 const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], known: [], named: 0, unnamed: 0, added: null, naming: null, first: null, last: null, files: null, since: 0,
-  range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, birds: null, seat: null, who: null, sort: ['msgs', -1], guess: null, os: null });
+  range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, birds: null, seat: null, who: null, sort: ['msgs', -1], cloud: { who: null, word: null }, notes: null, guess: null, os: null });
 let S = blank();
 let seq = 0;
 
@@ -1989,7 +2646,7 @@ function heard(m) {
   } else if (m.type === 'names') { const f = S.naming; S.naming = null; if (f) f(m.n); }
   else if (m.type === 'progress') { const el = $('progress'); if (el) el.textContent = `${num(m.n)} texts read so far`; }
   else if (m.type === 'ready') {
-    Object.assign(S, { names: m.names, known: m.known, first: m.first, last: m.last, seat: null, who: null, guess: null });
+    Object.assign(S, { names: m.names, known: m.known, first: m.first, last: m.last, seat: null, who: null, guess: null, cloud: { who: null, word: null }, notes: null });
     if (!m.n) { S.busy = null; S.error = 'empty'; S.view = 'import'; render(); return; }
     askReport(); Engine.send({ type: 'overlap' });
   } else if (m.type === 'report') {
@@ -2089,7 +2746,7 @@ function home() {
         h('div', {}, h('h3', {}, 'Superlatives'), h('p', {}, 'Most likely to cancel. Class clown. Certified hater. Guess who won first, then see the proof.')),
         h('div', {}, h('h3', {}, 'Who flocks together'), h('p', {}, 'A map of who answers who, plus the other group chats you share.')),
         h('div', {}, h('h3', {}, 'Field notes'), h('p', {}, 'Every number behind it, for any dates you pick. Sort it, or copy it into a spreadsheet.'))),
-      h('p', { class: 'lead', css: { 'margin-top': '34px' } }, 'It speaks Gen Z ("bet", "wyd", "no cap"), millennial ("adulting", "lol") and grandma ("Love, Mom").'))),
+      h('p', { class: 'lead', css: { 'margin-top': '34px' } }, 'There\'s also a word cloud of what gets said, and a few things we noticed about each person that they may want to dispute.'))),
     h('section', { class: 'pine page' }, h('div', { class: 'wrap' }, h('h2', {}, 'You decide how close it looks'), h('p', { class: 'lead' }, 'Pick one before you open your chat. All three run on your computer and nowhere else.'),
       h('div', { class: 'trio' }, Object.entries(MODES).map(([k, m]) => h('div', {}, viewPic(k), h('h3', {}, m.name + (k === 'gist' ? ' (our pick)' : '')), h('p', {}, m.far)))),
       h('div', { class: 'row', css: { 'margin-top': '36px' } }, h('button', { class: 'btn', type: 'button', onclick: () => go('safety') }, 'See exactly how it stays private'))))
@@ -2196,7 +2853,7 @@ function importer() {
 /* ---------- safety ---------- */
 const PROMISES = [
   ['Your chats never leave your computer', 'Your browser blocks this page from contacting any website. Your file is opened where it is, and there is no upload.', 'Once the page has loaded, turn off your wifi. Everything still works. Or run the live test below.'],
-  ['Texts are read in a sealed room', 'A separate, walled-off part of the app opens the file. Only counts, names and slang from our own list are allowed out. Anything else is stopped at the door.', 'In Just the numbers, it never even asks the file for the words.'],
+  ['Texts are read in a sealed room', 'A separate, walled-off part of the app opens the file. Only counts, names and words from our own fixed list are allowed out. Your chat\'s own phrases and quotes get out only if you pick Receipts.', 'In Just the numbers, it never even asks the file for the words.'],
   ['Only the chat you pick is opened', 'The list of chats is built from names and counts. The words in every other chat stay unread.', 'Set a date limit too, and older texts are thrown away as they\'re read.'],
   ['Nothing is saved', 'No cookies, no browser storage, no history. Close the tab and it\'s gone. Step away for 30 minutes and it clears itself.', 'Hit "Erase everything" any time in the privacy menu.'],
   ['No borrowed code', 'Most apps are built from hundreds of other people\'s packages, any of which can go bad. This one has none. No analytics, no ads, no AI service.', 'It\'s one readable file. Anyone can open it and check.'],
@@ -2225,7 +2882,7 @@ function safety() {
       out)),
     h('section', { class: 'paper page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What each setting reads'), h('div', { class: 'scroll', css: { 'margin-top': '26px' } }, h('table', { class: 'cmp' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'From the chat you pick'), Object.values(MODES).map(m => h('th', { scope: 'col' }, m.name)))),
-      h('tbody', {}, [['Who sent it and when', 'Yes', 'Yes', 'Yes'], ['Reactions, and whether there was a photo', 'Yes', 'Yes', 'Yes'], ['The words', 'Never opened', 'Read once, scored, dropped', 'Read once, scored, dropped'], ['Short quotes', 'No', 'No', 'A few, until you close the tab'], ['The photos themselves', 'No', 'No', 'No'], ['Any other chat', 'Names and counts', 'Names and counts', 'Names and counts']].map(r => h('tr', {}, h('th', { scope: 'row' }, r[0]), r.slice(1).map(x => h('td', {}, x))))))))),
+      h('tbody', {}, [['Who sent it and when', 'Yes', 'Yes', 'Yes'], ['Reactions, and whether there was a photo', 'Yes', 'Yes', 'Yes'], ['The words', 'Never opened', 'Read once, scored, dropped', 'Read once, scored, dropped'], ['Words that can show up', 'None', 'Only ones on our fixed list', 'Those, plus phrases your chat repeats'], ['Short quotes', 'No', 'No', 'A few, until you close the tab'], ['The photos themselves', 'No', 'No', 'No'], ['Any other chat', 'Names and counts', 'Names and counts', 'Names and counts']].map(r => h('tr', {}, h('th', { scope: 'row' }, r[0]), r.slice(1).map(x => h('td', {}, x))))))))),
     h('section', { class: 'moss page' }, h('div', { class: 'wrap' }, h('h2', {}, 'What we can\'t protect you from'), h('ul', { class: 'limits' }, LIMITS.map(([a, b]) => h('li', {}, h('h3', {}, a), h('p', {}, b)))),
       h('div', { class: 'row', css: { 'margin-top': '20px' } }, h('button', { class: 'btn go', type: 'button', onclick: () => S.report ? go('book') : go('import') }, S.report ? 'Back to the guide' : 'Use my own chat'))))
   ];
@@ -2263,8 +2920,94 @@ async function leakTest(list, btn) {
   if (caught < LEAKS.length) list.append(h('li', {}, 'Your browser let one through. Don\'t use real chats here. Try the latest Chrome, Safari or Firefox.'));
 }
 
+/* What we noticed, and the word cloud. */
+
+/* ---------- what we noticed ---------- */
+function noticedPage() {
+  const ps = present(); if (ps.length < 2) return null;
+  return section('noticed', 'sky', h('div', { class: 'head' }, h('div', {}, h('h2', {}, 'What we noticed', why('Each line comes from a real count, and only shows up when that person stands out from the rest of the chat. The jokes are ours. The numbers are yours.')),
+    h('p', { class: 'lead' }, 'We watched quietly and took notes. Everybody has something.'))),
+    h('ul', { class: 'noticed' }, ps.map(p => {
+      const L = S.notes.get(p.i).lines, more = L.length - 3;
+      return h('li', {}, birdOf(p.i), h('div', {}, h('h3', {}, nm(p.i)),
+        L.length ? [h('p', { class: 'big' }, L[0].text), L.slice(1, 3).map(l => h('p', {}, l.text))] : h('p', { class: 'big' }, `Sent ${plural(p.msgs, 'text')}. Not enough to go on, which is suspicious in itself.`),
+        L.length > 0 && h('button', { class: 'link', type: 'button', 'data-k': 'note' + p.i, onclick: () => profile(p.i) }, more > 0 ? `${num(more)} more on ${p.i ? nm(p.i) : 'you'}` : `See ${p.i ? 'the' : 'your'} full profile`)));
+    })));
+}
+
+/* ---------- common calls ---------- */
+const TOPIC_NAMES = ['Food', 'Sleep', 'Work', 'School', 'Money', 'Drinks', 'The gym', 'Pets', 'Love life', 'Shows and games', 'Getting places', 'The weather'];
+const wordOf = v => v.own ? v.text : v.term;
+// The person who says it most, and how much of it is them.
+const topOf = v => { const n = Math.max(...v.by); return { who: v.by.indexOf(n), n, part: n / v.n }; };
+const isOwned = v => v.n >= 4 && present().length > 2 && topOf(v).part >= .6;
+
+// How much of the word falls in the last third of these dates, next to how much of the chat does.
+function drift(v) {
+  const R = S.report, cut = R.first + (R.last - R.first) * 2 / 3, all = R.weeks.map(w => [w.t, w.by.reduce((a, b) => a + b, 0)]);
+  const chat = all.filter(w => w[0] + 3.5 * DAY > cut).reduce((a, w) => a + w[1], 0) / Math.max(1, R.total), word = v.bins.slice(12).reduce((a, b) => a + b, 0) / v.n;
+  return R.last - R.first > 45 * DAY && chat > .08 && v.n >= 9 ? word / chat : 1;
+}
+function verdict(v) {
+  const ps = present(), t = topOf(v), order = ps.map(p => p.i).sort((a, b) => v.by[b] - v.by[a]), d = drift(v), sayers = ps.filter(p => v.by[p.i] > 0).length, name = nm(t.who);
+  if (ps.length > 1 && t.part === 1) return `Only ${t.who ? name + ' says' : 'you say'} this. ${num(v.n)} times, no takers.`;
+  if (isOwned(v)) return `Basically ${t.who ? `${name}${/s$/i.test(name) ? '\'' : '\'s'}` : 'your'} word. Everyone else is borrowing it.`;
+  if (d <= .4) return 'Dying out. It had a good run.';
+  if (d >= 1.9) return 'On the rise. It has been everywhere lately.';
+  if (ps.length > 3 && (v.by[order[0]] + v.by[order[1]]) / v.n >= .75) return `A ${nm(order[0])} and ${nm(order[1])} thing.`;
+  if (ps.length > 2 && sayers === ps.length && t.part < 1.6 / ps.length) return 'Everybody says it, about evenly. It belongs to the chat now.';
+  if (ps.length > 2 && sayers === ps.length) return `Everybody says it. ${t.who ? name + ' just says' : 'You just say'} it more.`;
+  return `${t.who ? name + ' leads' : 'You lead'} with ${num(t.n)}.`;
+}
+// One plain sentence on how often it comes up.
+function pace(v) {
+  const days = Math.max(1, (S.report.last - S.report.first) / DAY), gap = days / v.n;
+  return gap < .75 ? `about ${num(Math.max(2, v.n / days))} times a day` : gap < 1.5 ? 'about once a day' : gap < 11 ? `about every ${num(Math.max(2, gap))} days` : gap < 45 ? `about every ${num(Math.max(2, gap / 7))} weeks` : 'only now and then';
+}
+
+function paintVocab() {
+  const el = $('vocab'), R = S.report, C = S.cloud; if (!el) return;
+  const note = 'The page only sees words from a fixed list we wrote: slang and everyday things like "gym" or "tacos". Anything else your chat repeats, like an inside joke, only shows in Receipts, and only while names are showing.';
+  const head = (t, ...x) => h('div', { class: 'head' }, h('div', {}, h('h2', {}, 'Common calls', why(note, true)), t && h('p', { class: 'lead' }, t), x));
+  if (R.mode === 'numbers') { paint(el, h('div', { class: 'wrap' }, head(''), lockedNote('word cloud'))); return; }
+  const ps = present(); if (C.who !== null && !ps.some(p => p.i === C.who)) C.who = null;
+  const count = v => C.who === null ? v.n : v.by[C.who];
+  // A lone word that isn't on the list has to come up more before it earns a spot.
+  const all = shownWords(R).filter(v => count(v) >= (v.own && !/\s/.test(v.text) ? 6 : 2)).sort((a, b) => count(b) - count(a) || b.n - a.n);
+  if (!shownWords(R).length) { paint(el, h('div', { class: 'wrap' }, head('Nothing has come up often enough in these dates to call it a habit. Try a longer stretch.'))); return; }
+  const list = all.slice(0, innerWidth < 560 ? 30 : 48), v = list.find(x => x.id === C.word) || list[0];
+  const chip = (id, t) => h('button', { type: 'button', 'data-k': 'say' + id, 'aria-pressed': String(C.who === id), onclick: () => { C.who = id; C.word = null; paintVocab(); } }, t);
+  const pick = id => { C.word = id; paintVocab(); if (innerWidth <= 900) { const c = el.querySelector('.call'); if (c) c.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } };
+  const topics = TOPIC_NAMES.map((t, k) => { const by = ps.map(p => p.topics[k]), n = by.reduce((a, b) => a + b, 0), m = Math.max(...by); return { t, n, who: ps[by.indexOf(m)].i, part: m / n }; }).filter(x => x.n >= 5).sort((a, b) => b.n - a.n).slice(0, 6);
+  const sigs = ps.map(p => ({ i: p.i, s: S.notes.get(p.i).sig })).filter(x => x.s.length), seen = new Set();
+  const phrases = R.vocab.some(x => x.own);
+  paint(el, h('div', { class: 'wrap' }, head('The words this chat runs on. Bigger means it comes up more. Tap one for its backstory.'),
+    h('div', { class: 'chips', role: 'group', 'aria-label': 'Whose words' }, chip(null, 'Everyone'), ps.map(p => chip(p.i, nm(p.i)))),
+    h('div', { class: 'calls' }, h('div', {}, list.length ? cloud(list, count, v.id, isOwned, pick) : h('p', { class: 'lead' }, `${nm(C.who)} ${C.who ? 'hasn\'t' : 'haven\'t'} repeated anything enough to count. A rare bird.`),
+        list.some(isOwned) && h('p', { class: 'small key2' }, h('em', {}, 'Red'), ' means it\'s mostly one person\'s word.')),
+      v && callCard(v)),
+    R.mode === 'gist' && h('div', { class: 'row small', css: { 'margin-top': '14px' } }, h('span', {}, 'Want your chat\'s own phrases and inside jokes in here, with examples? That takes Receipts.'), h('button', { class: 'link', type: 'button', 'data-k': 'more', onclick: privacyDialog }, 'Change what it reads')),
+    R.mode === 'receipts' && phrases && S.show !== 'names' && h('p', { class: 'small', css: { 'margin-top': '20px' } }, 'Your chat\'s own phrases are hidden while names are, because they could give people away.'),
+    sigs.length > 0 && ps.length > 1 && [h('h3', { class: 'sub' }, 'Everyone\'s catchphrase', why('The word each person uses most compared with everyone else, not just the word they use most.')),
+      h('ul', { class: 'sigs' }, sigs.map(({ i, s }) => { const w = s.find(x => !seen.has(x.word)) || s[0]; seen.add(w.word); return h('li', {}, birdOf(i), h('div', {}, h('b', { class: 't' }, w.word), h('span', {}, h('strong', {}, nm(i)), w.mine === w.n ? `, all ${num(w.n)} of them` : `, ${num(w.mine)} of ${num(w.n)}`))); }))],
+    topics.length > 1 && [h('h3', { class: 'sub' }, 'What it\'s usually about', why('Counts texts that mention something from a short list for each subject. Plenty of texts are about nothing at all, and those aren\'t counted.')),
+      h('ul', { class: 'about' }, topics.map(x => h('li', {}, h('b', {}, x.t), h('span', { class: 'bar', css: { width: (x.n / topics[0].n * 100).toFixed(1) + '%' } }), h('span', {}, `${num(x.n)} texts, ${x.part > .5 ? 'mostly' : 'led by'} ${x.who ? nm(x.who) : 'you'}`))))]));
+}
+
+// Everything we know about one word.
+function callCard(v) {
+  const R = S.report, rows = present().map(p => ({ i: p.i, n: v.by[p.i] })).filter(r => r.n).sort((a, b) => b.n - a.n), most = rows[0].n, max = Math.max(1, ...v.bins), step = (R.last - R.first) / v.bins.length;
+  const date = t => day(t, { month: 'short', day: 'numeric', ...(R.last - R.first > 300 * DAY ? { year: 'numeric' } : {}) });
+  return h('div', { class: 'call', 'aria-live': 'polite' }, h('p', { class: 't' }, wordOf(v)), v.meaning && h('p', { class: 'latin' }, v.meaning),
+    h('p', { class: 'verdict' }, verdict(v)),
+    h('ul', { class: 'bars' }, rows.slice(0, 4).map((r, k) => h('li', { class: k ? '' : 'on' }, h('span', { class: 'n' }, nm(r.i)), h('span', { class: 'bar', css: { width: Math.max(1, r.n / most * 100).toFixed(1) + '%' } }), h('span', { class: 'v' }, num(r.n))))),
+    h('div', { class: 'spark', role: 'img', 'aria-label': `How often it came up over time, from ${day(R.first)} to ${day(R.last)}` }, v.bins.map((n, k) => hint(h('i', {}, h('u', { css: { height: (n / max * 100).toFixed(1) + '%' } })), () => [h('b', {}, 'From ' + date(R.first + step * k)), plural(n, 'time')]))),
+    h('p', { class: 'small' }, `Said ${plural(v.n, 'time')}, ${pace(v)}. ${R.whole ? 'First said by' : 'First in these dates:'} ${v.first.who || !R.whole ? nm(v.first.who) : 'you'}, ${date(v.first.t)}. Last heard ${date(v.last)}.`),
+    S.show === 'names' && v.quotes.length > 0 && v.quotes.map(q => h('blockquote', { class: 'quote' }, q.text, h('small', {}, `${nm(q.who)}, ${day(q.t)}`))));
+}
+
 /* The guide itself. */
-const TABS = [['flock', 'The flock'], ['super', 'Superlatives'], ['mood', 'Songs and squawks'], ['pond', 'Who flocks together'], ['when', 'When you text'], ['vocab', 'Common calls'], ['cards', 'Field notes'], ['shared', 'Shared chats']];
+const TABS = [['flock', 'The flock'], ['super', 'Superlatives'], ['noticed', 'What we noticed'], ['mood', 'Songs and squawks'], ['pond', 'Who flocks together'], ['when', 'When you text'], ['vocab', 'Common calls'], ['cards', 'Field notes'], ['shared', 'Shared chats']];
 const present = () => S.report.people.filter(p => p.msgs > 0);
 const wonBy = i => S.report.awards.filter(a => a.rows && a.rows[0].who === i).sort((a, b) => AWARD_ORDER.indexOf(a.id) - AWARD_ORDER.indexOf(b.id));
 const rangeWords = () => ({ 30: 'the past 30 days', 182: 'the past 6 months', 365: 'the past year', all: 'all time' })[S.range] || `${day(S.from)} to ${day(S.to)}`;
@@ -2310,8 +3053,9 @@ function paintBook() {
   if (S.who !== null && !S.report.people[S.who].msgs) S.who = null;
   S.guess = S.guess || newBallot();
   const order = ballotOrder(); if (!order.includes(S.guess.at)) S.guess.at = order[0];
-  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), vocabPage(), h('section', { id: 'cards', class: 'paper page' }), h('section', { id: 'shared', class: 'moss page' }), endPage()]);
-  paintSuper(); paintPond(); paintWhen(); paintCards(); paintShared();
+  S.notes = NOTICE.build(S.report);
+  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), noticedPage(), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), h('section', { id: 'vocab', class: 'ochre page' }), h('section', { id: 'cards', class: 'paper page' }), h('section', { id: 'shared', class: 'moss page' }), endPage()]);
+  paintSuper(); paintPond(); paintWhen(); paintVocab(); paintCards(); paintShared();
 }
 
 /* ---------- the flock ---------- */
@@ -2342,14 +3086,15 @@ function profile(i) {
   const draw = () => {
     const wins = p.msgs ? wonBy(i) : [], facts = [[num(p.msgs), `texts, ${pct(p.share)} of the chat`], [wait(p.reply), 'usual time to reply'],
       ...(words ? [[`${pct(p.pos)} / ${pct(p.neg)}`, 'happy / grumpy texts'], [num(p.plans), 'plans started'], [p.answered ? `${num(p.downs)} / ${num(p.maybes)}` : 'n/a', 'said yes / said maybe'], [num(p.cancels), 'times cancelled']] : [[num(p.starts), 'times they revived the chat'], [num(p.given), 'reactions given']])];
-    const speaks = [['Gen Z', p.z], ['millennial', p.m], ['old school', p.x]].sort((a, b) => b[1] - a[1])[0];
+    const notes = p.msgs ? S.notes.get(i) : null;
     const B = Birds.LIST[S.birds[i]], dark = B.bg === 'night', reason = whyBird(i);
     const field = h('input', { class: 'field', type: 'text', maxlength: 40, 'aria-label': S.known[i] ? 'Rename' : 'Their name', placeholder: 'Type their name', value: S.alias[i] || (S.known[i] ? S.names[i] : '') });
     const rename = () => { S.alias[i] = field.value.trim().slice(0, 40); paintBar(); paintBook(); draw(); };
     put(box, h('div', { class: dark ? 'panel night' : 'panel', css: { background: Birds.BG[B.bg] } }, birdOf(i), h('div', { css: { 'text-align': 'center' } }, h('p', { class: 'latin' }, cap(B.name)), reason && h('p', {}, reason))), h('div', { class: 'in' }, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), h('h2', { class: 'name' }, nm(i)),
       wins.length ? h('ul', { class: 'say2' }, wins.slice(0, 5).map(a => h('li', {}, plainTitle(a.id)))) : h('p', { class: 'say2' }, p.msgs ? 'No awards, no drama.' : 'Not spotted. No texts in these dates.'),
       p.msgs > 0 && h('dl', { class: 'facts' }, facts.map(([v, t]) => h('div', {}, h('dt', {}, t), h('dd', {}, v)))),
-      words && p.slang.length > 0 && h('p', { css: { 'margin-top': '18px' } }, h('strong', {}, 'Says a lot: '), p.slang.slice(0, 4).map(x => '"' + x[0] + '"').join(', '), speaks[1] > 4 && `. Speaks fluent ${speaks[0]}.`),
+      notes && notes.lines.length > 0 && [h('h3', {}, 'What we noticed'), h('ul', { class: 'notes' }, notes.lines.slice(0, 7).map(l => h('li', {}, l.text)))],
+      words && notes && notes.sig.length > 0 && h('p', {}, h('strong', {}, i ? 'Says it more than anyone: ' : 'You say it more than anyone: '), notes.sig.slice(0, 4).map(x => '"' + x.word + '"').join(', ')),
       words && p.emoji.length > 0 && h('p', {}, h('strong', {}, 'Top emoji: '), p.emoji.map(x => x[0]).join(' ')),
       h('div', { class: 'row', css: { 'margin-top': '18px' } }, h('button', { class: 'btn', type: 'button', onclick: () => { nextBird(i); draw(); paintBook(); box.querySelector('.btn').focus(); } }, 'Pick another bird')),
       i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
@@ -2449,15 +3194,6 @@ function paintWhen() {
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Highlight a person' }, chip(null, 'Everyone'), ps.map(p => chip(p.i, nm(p.i)))),
     timeline(R.weeks, S.who),
     h('h3', { class: 'sub' }, 'Hour by hour', why('Brighter means more texts in that hour. Each row is shaded on its own scale, so a quiet person\'s pattern still shows. Times are in your time zone.')), bellSchedule(ps)));
-}
-
-/* ---------- common calls ---------- */
-const GEN = { z: 'Gen Z', m: 'Millennial', x: 'Old school' };
-function vocabPage() {
-  const V = S.report.vocab;
-  const top = v => { const i = v.by.indexOf(Math.max(...v.by)); return h('div', { class: 'who' }, h('span', {}, h('strong', {}, nm(i)), h('br'), `${num(v.by[i])} of ${num(v.n)}`), birdOf(i)); };
-  return section('vocab', 'ochre', h('div', { class: 'head' }, h('div', {}, h('h2', {}, 'Common calls', why('Only words on our own slang list are counted, about 130 of them from three generations. No other words are ever listed here.', true)), h('p', { class: 'lead' }, 'The words this chat runs on, who says each one most, and what they mean if you\'re the parent in the group.'))),
-    S.report.mode === 'numbers' ? lockedNote('slang list') : V.length ? h('ul', { class: 'vocab' }, V.map(v => h('li', {}, h('div', {}, h('span', { class: 't' }, v.term), h('p', {}, v.meaning, '. ', h('span', { class: 'small' }, GEN[v.gen] + '.'))), top(v)))) : h('p', {}, 'No slang in these dates. Very mature of you.'));
 }
 
 /* ---------- field notes ---------- */

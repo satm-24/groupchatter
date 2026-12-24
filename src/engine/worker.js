@@ -17,10 +17,11 @@
   S = fresh();
 
   /* The exit gate. Everything leaving this worker passes through here, and any text that
-   * is not a name, a chat title or a word from our own slang list stops the message.
-   * Quotes pass only in Receipts mode. */
+   * is not a name, a chat title or a word from our own lists stops the message.
+   * Quotes and the chat's own phrases pass only in Receipts mode. */
   const known = new Set();
-  for (const s of PD_LEX.slang) { known.add(s.term); known.add(s.meaning); known.add(s.gen); }
+  for (const s of PD_LEX.slang) { known.add(s.term); known.add(s.meaning); }
+  for (const s of PD_LEX.said) known.add(s.term);
   const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'names', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
     'sunny', 'hater', 'slang', 'formal', 'yap', 'night', 'start', 'kill', 'double', 'slow', 'fast', 'hype', 'caps', 'lurk', 'not-sqlite', 'damaged', 'encoding',
     'no-table', 'not-messages', 'empty', 'unknown', 'too-big', 'gate', 'probe', '']);

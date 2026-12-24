@@ -1,6 +1,6 @@
 # A field guide to your iMessage group chat
 
-See your own iMessage group chat as a field guide. You bring your own Messages file. Everyone turns into a bird based on how they text, with superlatives, moods, a map of who flocks together, and field notes for people who want the numbers.
+See your own iMessage group chat as a field guide. You bring your own Messages file. Everyone turns into a bird based on how they text, with superlatives, a few things we noticed about each person, moods, a map of who flocks together, a word cloud of what gets said, and field notes for people who want the numbers.
 
 Your chats stay on your computer. See [SECURITY.md](SECURITY.md) for how, and how to check.
 
@@ -61,7 +61,9 @@ One extra check reads five real Apple-format samples. They belong to [imessage-e
 |---|---|
 | `src/engine/` | Reads the file and does the counting. The only place that ever sees a text. |
 | `src/ui/` | Everything you look at. Names and words for the awards are in `copy.js`. |
-| `src/engine/lexicon.js` | The slang list, about 130 terms. Add to it when it gets old, which will be soon. |
+| `src/ui/insights.js` | The "What we noticed" lines. Each one has a rule for when it's true and a few ways to say it. Add your own. |
+| `src/ui/words.js` | The word cloud and the card that explains each word. |
+| `src/engine/lexicon.js` | The word lists: about 130 slang terms and 160 everyday ones. Add to them when they get old, which will be soon. |
 
 If you host it, use the headers in `dist/_headers`. Put it on its own address with nothing else there.
 

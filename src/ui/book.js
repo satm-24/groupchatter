@@ -1,5 +1,5 @@
 /* The guide itself. */
-const TABS = [['flock', 'The flock'], ['super', 'Superlatives'], ['mood', 'Songs and squawks'], ['pond', 'Who flocks together'], ['when', 'When you text'], ['vocab', 'Common calls'], ['cards', 'Field notes'], ['shared', 'Shared chats']];
+const TABS = [['flock', 'The flock'], ['super', 'Superlatives'], ['noticed', 'What we noticed'], ['mood', 'Songs and squawks'], ['pond', 'Who flocks together'], ['when', 'When you text'], ['vocab', 'Common calls'], ['cards', 'Field notes'], ['shared', 'Shared chats']];
 const present = () => S.report.people.filter(p => p.msgs > 0);
 const wonBy = i => S.report.awards.filter(a => a.rows && a.rows[0].who === i).sort((a, b) => AWARD_ORDER.indexOf(a.id) - AWARD_ORDER.indexOf(b.id));
 const rangeWords = () => ({ 30: 'the past 30 days', 182: 'the past 6 months', 365: 'the past year', all: 'all time' })[S.range] || `${day(S.from)} to ${day(S.to)}`;
@@ -45,8 +45,9 @@ function paintBook() {
   if (S.who !== null && !S.report.people[S.who].msgs) S.who = null;
   S.guess = S.guess || newBallot();
   const order = ballotOrder(); if (!order.includes(S.guess.at)) S.guess.at = order[0];
-  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), vocabPage(), h('section', { id: 'cards', class: 'paper page' }), h('section', { id: 'shared', class: 'moss page' }), endPage()]);
-  paintSuper(); paintPond(); paintWhen(); paintCards(); paintShared();
+  S.notes = NOTICE.build(S.report);
+  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), noticedPage(), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), h('section', { id: 'vocab', class: 'ochre page' }), h('section', { id: 'cards', class: 'paper page' }), h('section', { id: 'shared', class: 'moss page' }), endPage()]);
+  paintSuper(); paintPond(); paintWhen(); paintVocab(); paintCards(); paintShared();
 }
 
 /* ---------- the flock ---------- */
@@ -77,14 +78,15 @@ function profile(i) {
   const draw = () => {
     const wins = p.msgs ? wonBy(i) : [], facts = [[num(p.msgs), `texts, ${pct(p.share)} of the chat`], [wait(p.reply), 'usual time to reply'],
       ...(words ? [[`${pct(p.pos)} / ${pct(p.neg)}`, 'happy / grumpy texts'], [num(p.plans), 'plans started'], [p.answered ? `${num(p.downs)} / ${num(p.maybes)}` : 'n/a', 'said yes / said maybe'], [num(p.cancels), 'times cancelled']] : [[num(p.starts), 'times they revived the chat'], [num(p.given), 'reactions given']])];
-    const speaks = [['Gen Z', p.z], ['millennial', p.m], ['old school', p.x]].sort((a, b) => b[1] - a[1])[0];
+    const notes = p.msgs ? S.notes.get(i) : null;
     const B = Birds.LIST[S.birds[i]], dark = B.bg === 'night', reason = whyBird(i);
     const field = h('input', { class: 'field', type: 'text', maxlength: 40, 'aria-label': S.known[i] ? 'Rename' : 'Their name', placeholder: 'Type their name', value: S.alias[i] || (S.known[i] ? S.names[i] : '') });
     const rename = () => { S.alias[i] = field.value.trim().slice(0, 40); paintBar(); paintBook(); draw(); };
     put(box, h('div', { class: dark ? 'panel night' : 'panel', css: { background: Birds.BG[B.bg] } }, birdOf(i), h('div', { css: { 'text-align': 'center' } }, h('p', { class: 'latin' }, cap(B.name)), reason && h('p', {}, reason))), h('div', { class: 'in' }, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), h('h2', { class: 'name' }, nm(i)),
       wins.length ? h('ul', { class: 'say2' }, wins.slice(0, 5).map(a => h('li', {}, plainTitle(a.id)))) : h('p', { class: 'say2' }, p.msgs ? 'No awards, no drama.' : 'Not spotted. No texts in these dates.'),
       p.msgs > 0 && h('dl', { class: 'facts' }, facts.map(([v, t]) => h('div', {}, h('dt', {}, t), h('dd', {}, v)))),
-      words && p.slang.length > 0 && h('p', { css: { 'margin-top': '18px' } }, h('strong', {}, 'Says a lot: '), p.slang.slice(0, 4).map(x => '"' + x[0] + '"').join(', '), speaks[1] > 4 && `. Speaks fluent ${speaks[0]}.`),
+      notes && notes.lines.length > 0 && [h('h3', {}, 'What we noticed'), h('ul', { class: 'notes' }, notes.lines.slice(0, 7).map(l => h('li', {}, l.text)))],
+      words && notes && notes.sig.length > 0 && h('p', {}, h('strong', {}, i ? 'Says it more than anyone: ' : 'You say it more than anyone: '), notes.sig.slice(0, 4).map(x => '"' + x.word + '"').join(', ')),
       words && p.emoji.length > 0 && h('p', {}, h('strong', {}, 'Top emoji: '), p.emoji.map(x => x[0]).join(' ')),
       h('div', { class: 'row', css: { 'margin-top': '18px' } }, h('button', { class: 'btn', type: 'button', onclick: () => { nextBird(i); draw(); paintBook(); box.querySelector('.btn').focus(); } }, 'Pick another bird')),
       i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
@@ -184,15 +186,6 @@ function paintWhen() {
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Highlight a person' }, chip(null, 'Everyone'), ps.map(p => chip(p.i, nm(p.i)))),
     timeline(R.weeks, S.who),
     h('h3', { class: 'sub' }, 'Hour by hour', why('Brighter means more texts in that hour. Each row is shaded on its own scale, so a quiet person\'s pattern still shows. Times are in your time zone.')), bellSchedule(ps)));
-}
-
-/* ---------- common calls ---------- */
-const GEN = { z: 'Gen Z', m: 'Millennial', x: 'Old school' };
-function vocabPage() {
-  const V = S.report.vocab;
-  const top = v => { const i = v.by.indexOf(Math.max(...v.by)); return h('div', { class: 'who' }, h('span', {}, h('strong', {}, nm(i)), h('br'), `${num(v.by[i])} of ${num(v.n)}`), birdOf(i)); };
-  return section('vocab', 'ochre', h('div', { class: 'head' }, h('div', {}, h('h2', {}, 'Common calls', why('Only words on our own slang list are counted, about 130 of them from three generations. No other words are ever listed here.', true)), h('p', { class: 'lead' }, 'The words this chat runs on, who says each one most, and what they mean if you\'re the parent in the group.'))),
-    S.report.mode === 'numbers' ? lockedNote('slang list') : V.length ? h('ul', { class: 'vocab' }, V.map(v => h('li', {}, h('div', {}, h('span', { class: 't' }, v.term), h('p', {}, v.meaning, '. ', h('span', { class: 'small' }, GEN[v.gen] + '.'))), top(v)))) : h('p', {}, 'No slang in these dates. Very mature of you.'));
 }
 
 /* ---------- field notes ---------- */

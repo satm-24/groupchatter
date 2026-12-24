@@ -11,7 +11,7 @@ No outside firm has audited this. Everything below is our own work and our own t
 | Chats get uploaded | The page carries a rule the browser enforces: no internet requests of any kind. It also runs in a locked frame that can't open tabs or move the page. | Turn off wifi and use it. Or press "Try to leak something" on the privacy page. |
 | Someone slips in bad code | Only our two scripts can run, checked by fingerprint. A contact named `<img onerror=...>` shows up as plain text. | `test/import.test.mjs` loads that exact name. |
 | A code package goes rogue | There are none. We wrote the file reader too. | Search the file for `http`. You'll find two: a label every drawing needs, and the fake address the leak test aims at. |
-| Texts leak from the reader to the page | One sealed part of the app opens the file. Its results pass a gate that allows only numbers, names, and slang from our own list. Anything else stops the whole result. | `src/engine/worker.js`, about 100 lines. |
+| Texts leak from the reader to the page | One sealed part of the app opens the file. Its results pass a gate that allows only numbers, names, and words from our own fixed lists (slang, plus everyday things like "gym" or "just got home"). Your chat's own phrases and quotes pass only in Receipts. Anything else stops the whole result. | `src/engine/worker.js`, about 100 lines. |
 | It reads more than you wanted | You pick one of three settings, a start date, and one chat. Words in other chats are never opened. | See the table below. |
 | Data left behind | No cookies or browser storage; the frame blocks both. Erase button, plus a 30 minute idle wipe once your chats are loaded. | Close the tab, open it again, it's blank. |
 | A broken or hostile file | The reader has size and depth limits and stops when something looks wrong. It can't write to your file. | `test/engine.test.mjs` |
@@ -33,7 +33,10 @@ If any of that matters to you, use the single file with the wifi off.
 |---|---|---|---|
 | Who, when, reactions | Yes | Yes | Yes |
 | The words | Never opened | Read once, scored, dropped | Read once, scored, dropped |
+| Which words can show up | None | Only ones on our fixed lists, about 290 | Those, plus phrases your chat repeats |
 | Quotes | No | No | A few short ones, until you close the tab |
+
+In Receipts, a phrase has to come up at least four times on three different days before it shows. To find those, the reader holds the texts in memory while it works through the chat, then drops them. Phrases and their examples only show while names are showing, because an inside joke can give someone away.
 
 Receipts blanks out phone numbers, emails and links, and skips texts about illness, loss or a crisis. That filter is a word list, so it can miss something. Names can be shown as initials or hidden in any setting.
 

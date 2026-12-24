@@ -22,7 +22,7 @@ const boot = `'use strict';
 for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebTransport', 'localStorage', 'sessionStorage', 'indexedDB']) { try { delete window[k]; Object.defineProperty(window, k, { value: undefined }); } catch (e) { /* not there */ } }
 const TT = window.trustedTypes ? trustedTypes.createPolicy('groupchatter', { createScriptURL: u => { if (!u.startsWith('blob:')) throw new TypeError('no'); return u; } }) : null;
 `;
-const ui = `(() => {\n${boot}${['dom', 'birds', 'copy', 'charts', 'state', 'pages', 'book', 'main'].map(f => read(`src/ui/${f}.js`)).join('\n')}\n})();`;
+const ui = `(() => {\n${boot}${['dom', 'birds', 'copy', 'insights', 'charts', 'state', 'pages', 'words', 'book', 'main'].map(f => read(`src/ui/${f}.js`)).join('\n')}\n})();`;
 for (const [n, t] of [['engine', engine], ['ui', ui]]) if (/<\/script|<!--/i.test(t)) throw new Error(n + ' contains text that would end the script early');
 
 const TITLE = 'A field guide to your iMessage group chat';
