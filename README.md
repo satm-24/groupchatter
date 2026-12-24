@@ -10,6 +10,8 @@ Your chats stay on your computer. See [SECURITY.md](SECURITY.md) for how, and ho
 2. Click **See the sample chat** to look around, or **Use my own chat** and follow the steps for Mac or Windows.
 3. When you're done, hit **Erase everything**, then delete the copy of `chat.db` you made.
 
+Messages only saves phone numbers, so to see names, add your contacts too: a vCard export from the Mac Contacts app, or the file starting `31bb7ba8` from an iPhone backup. You can add it any time, or type names in by hand. It's read on your computer like everything else.
+
 `dist/online.html` is the same app built to be hosted as a page on claude.ai. It opens real Messages files too, still in the visitor's own browser. The single file has stronger locks, see [SECURITY.md](SECURITY.md).
 
 The repo and the single file are still called GroupChatter. The name people see on the page is "A field guide to your iMessage group chat".

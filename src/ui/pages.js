@@ -60,31 +60,64 @@ function home() {
 
 /* ---------- importer ---------- */
 const guessOS = () => /Windows/i.test(navigator.userAgent) ? 'win' : /iPhone|iPad|Android/i.test(navigator.userAgent) ? 'phone' : 'mac';
+const contactsWhy = () => why('We only use it to match phone numbers and emails to names. Birthdays, addresses, notes and photos in the file are skipped.', true);
+const isContacts = name => /\.vcf$/i.test(name) || /^31bb7ba8/i.test(name) || /^AddressBook.*\.sqlitedb$/i.test(name);
+const plusContacts = x => { const same = c => c.name === x.name && c.size === x.size && c.lastModified === x.lastModified; const had = (S.files && S.files.contacts) || []; return [...had.filter(c => !same(c)), x]; };
 const STEPS = {
   mac: () => [h('ol', {},
       h('li', {}, 'Quit Messages (', h('kbd', {}, 'Cmd Q'), ') so the file is up to date.'),
       h('li', {}, 'In Finder press ', h('kbd', {}, 'Shift Cmd G'), ', paste ', h('code', {}, '~/Library/Messages'), ' and hit return.'),
       h('li', {}, 'Hold ', h('kbd', {}, 'Option'), ' and drag ', h('code', {}, 'chat.db'), ' to your Desktop. That makes a copy, so the original is never touched. Do the same with ', h('code', {}, 'chat.db-wal'), ' if you see it. It holds your newest texts.'),
       h('li', {}, 'Drop the copies below.')),
-    h('div', {}, h('h3', {}, 'Want names instead of numbers?'), h('p', {}, 'Messages doesn\'t save names. In Contacts, select everyone (', h('kbd', {}, 'Cmd A'), '), then File, Export, Export vCard. Drop that file in too.', why('We only use it to match phone numbers and emails to names. Birthdays, addresses, notes and photos in the file are skipped.', true)),
+    h('div', {}, h('h3', {}, 'Get everyone\'s names too'), h('p', {}, 'Messages only saves phone numbers. The names are in your contacts. Open Contacts, select everyone (', h('kbd', {}, 'Cmd A'), '), then File, Export, Export vCard. Drop that file in too.', contactsWhy()),
       h('p', { class: 'note small' }, h('strong', {}, 'Missing older texts?'), ' Your Mac only has what it has synced. On both your iPhone and Mac, turn on Messages in iCloud, then give it time to finish.'))],
   win: () => [h('ol', {},
       h('li', {}, 'Install Apple Devices from the Microsoft Store and plug in your iPhone.'),
       h('li', {}, 'Choose to back up to this computer. Leave ', h('strong', {}, 'Encrypt local backup'), ' off, or the file can\'t be read.'),
       h('li', {}, 'When it finishes, open File Explorer and paste ', h('code', {}, '%USERPROFILE%\\Apple\\MobileSync\\Backup')),
-      h('li', {}, 'Open the newest folder, then the folder named ', h('code', {}, '3d'), '. Find the file starting ', h('code', {}, '3d0d7e5f'), ' and drop it below.')),
+      h('li', {}, 'Open the newest folder, then the folder named ', h('code', {}, '3d'), '. Find the file starting ', h('code', {}, '3d0d7e5f'), ' and drop it below.'),
+      h('li', {}, 'For names instead of numbers, go back and open the folder named ', h('code', {}, '31'), '. Drop in the file starting ', h('code', {}, '31bb7ba8'), ' too.', contactsWhy())),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Delete that backup after.'), ' An unencrypted backup is a full, readable copy of your phone. Once your guide is made, delete it or turn encryption back on.'),
       h('p', { class: 'small', css: { 'margin-top': '16px' } }, 'If you use iTunes instead, the folder is ', h('code', {}, '%APPDATA%\\Apple Computer\\MobileSync\\Backup'), '.'))],
   phone: () => [h('div', {}, h('h3', {}, 'You\'ll need a computer for this part'), h('p', {}, 'Every iPhone keeps this file, but Apple doesn\'t let any app open it on the phone. A Mac that gets your texts is the easiest way. A Windows PC works too, using a backup.')),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Careful with apps that say otherwise.'), ' Anything that promises to read your iMessages straight from the phone is asking you to forward, screenshot or upload them.'))]
 };
 function takeFiles(list) {
-  const f = { ...(S.files || {}) };
+  const f = S.files = { ...(S.files || {}) };
   for (const x of list) {
-    if (/\.vcf$/i.test(x.name)) f.contacts = x; else if (/-wal$/i.test(x.name)) f.wal = x; else if (/-shm$/i.test(x.name)) continue; else f.db = x;
+    if (isContacts(x.name)) f.contacts = plusContacts(x); else if (/-wal$/i.test(x.name)) f.wal = x; else if (/-shm$/i.test(x.name)) continue; else f.db = x;
   }
-  S.files = f; S.error = null; S.rooms = null; render('drop');
+  S.error = null; S.rooms = null; render('drop');
 }
+/* Turning numbers into names. Works before or after a chat is open. */
+function namesDialog() {
+  const box = dialog('priv'), said = h('p', { class: 'note bad', role: 'alert', hidden: true }), open = !!S.rooms;
+  const add = x => {
+    if (!x) return;
+    const contacts = plusContacts(x);
+    if (!open) { S.files = { ...(S.files || {}), contacts }; box.close(); render('drop'); return; }
+    said.hidden = true;
+    S.naming = n => {
+      if (!n) { put(said, 'We couldn\'t find any new phone numbers or emails in that file. On a Mac, pick Export vCard, not Contacts Archive.'); said.hidden = false; return; }
+      S.files = { ...S.files, contacts }; box.close();
+    };
+    Engine.send({ type: 'names', contacts });
+  };
+  const input = h('input', { type: 'file', id: 'namesfile', hidden: true, onchange: e => { add(e.target.files[0]); e.target.value = ''; } });
+  const steps = (S.os || guessOS()) === 'win'
+    ? [h('li', {}, 'Go back to the iPhone backup folder where you found your Messages file.'), h('li', {}, 'Open the folder named ', h('code', {}, '31'), ' and find the file starting ', h('code', {}, '31bb7ba8'), '.'), h('li', {}, 'Choose it below.')]
+    : [h('li', {}, 'On your Mac, open Contacts and press ', h('kbd', {}, 'Cmd A'), ' to select everyone.'), h('li', {}, 'Click File, Export, Export vCard. Save it to your Desktop.'), h('li', {}, 'Choose that file below.')];
+  put(box, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), h('h2', {}, 'Turn numbers into names'),
+    h('p', { css: { 'margin-top': '10px' } }, 'Messages only saves phone numbers. The names are in your contacts, and your browser won\'t let a page open those by itself. Add your contacts once and everyone in them gets named.'),
+    h('div', { class: 'how', css: { 'grid-template-columns': '1fr' } }, h('ol', {}, steps)), said, input,
+    h('div', { class: 'row', css: { 'margin-top': '20px' } }, h('button', { class: 'btn go', type: 'button', onclick: () => input.click() }, 'Choose contacts file')),
+    h('p', { class: 'small', css: { 'margin-top': '14px' } }, 'It opens right here and is never uploaded.', contactsWhy(), S.view === 'book' && ' Only missing one or two? Click their bird and type a name.'));
+  box.showModal();
+}
+// What to say about people who still show up as numbers.
+const numbersNote = () => S.added === null ? 'People show up as numbers because Messages doesn\'t save names.'
+  : !S.added ? 'We couldn\'t find any phone numbers or emails in that contacts file.'
+  : `Your contacts named ${num(S.named)} of ${plural(S.named + S.unnamed, 'person', 'people')}. The rest aren't in that file.`;
 function modePicker(name, onPick) {
   return h('div', { class: 'modes', role: 'radiogroup', 'aria-label': 'How much it reads' }, Object.entries(MODES).map(([k, m]) => h('label', { class: 'mode' },
     h('input', { type: 'radio', name, value: k, checked: S.mode === k, 'aria-label': m.name + '. ' + m.line, onchange: () => onPick(k) }),
@@ -96,7 +129,7 @@ function importer() {
   const input = h('input', { type: 'file', multiple: true, id: 'file', hidden: true, onchange: e => takeFiles(e.target.files) });
   const drop = h('div', { class: 'drop', id: 'drop' }, input,
     h('h3', {}, f ? 'Ready when you are' : 'Drop chat.db here'),
-    f ? h('div', { class: 'files' }, f.db ? h('span', {}, 'Messages: ' + f.db.name) : h('span', {}, 'Still need your Messages file'), f.wal && h('span', {}, 'Latest texts: ' + f.wal.name), f.contacts && h('span', {}, 'Contacts: ' + f.contacts.name))
+    f ? h('div', { class: 'files' }, f.db ? h('span', {}, 'Messages: ' + f.db.name) : h('span', {}, 'Still need your Messages file'), f.wal && h('span', {}, 'Latest texts: ' + f.wal.name), f.contacts ? h('span', {}, 'Contacts: ' + f.contacts.map(c => c.name).join(', ')) : f.db && h('span', { class: 'small' }, 'No contacts yet, so people will show up as numbers. ', h('button', { class: 'link', type: 'button', onclick: namesDialog }, 'Add names')))
       : h('p', {}, 'Add chat.db-wal and your contacts file at the same time if you have them.'),
     h('div', { class: 'row' }, h('button', { class: f && f.db ? 'btn' : 'btn go', type: 'button', onclick: () => input.click() }, f ? 'Add another file' : 'Choose files'), f && f.db && h('button', { class: 'btn go', type: 'button', onclick: openFiles }, 'Find my chats')),
     h('p', { class: 'small' }, 'This opens the file where it is. It does not upload it.', why('Your browser hands the app read-only access to the file you picked. It can\'t change it, can\'t see any other file, and can\'t reach the internet.', true)));
@@ -106,6 +139,7 @@ function importer() {
 
   const chats = S.rooms && h('section', { class: 'paper page', id: 'chats' }, h('div', { class: 'wrap' }, h('h2', {}, 'Pick a chat'),
     h('p', { class: 'lead' }, 'We found ', plural(S.rooms.length, 'chat'), '. No texts have been opened yet. Only the one you pick will be.', why('This list is built from who is in each chat and how many texts it has. The words are not touched until you choose.', true)),
+    S.unnamed > 0 && h('div', { class: 'note row', id: 'numbers' }, h('span', {}, numbersNote()), h('button', { class: 'btn', type: 'button', onclick: namesDialog }, S.added ? 'Add more contacts' : 'Add names')),
     h('label', { class: 'row', css: { 'margin-top': '18px' } }, 'Only read texts from', h('select', { class: 'field', onchange: e => { S.since = Number(e.target.value); S.sinceDays = e.target.selectedIndex; } },
       [['all of it', 0], ['the past year', 365], ['the past 2 years', 730], ['the past 6 months', 182]].map(([t, d], i) => h('option', { value: d ? Date.now() - d * DAY : 0, selected: S.sinceDays === i }, t)))),
     h('ul', { class: 'chats' }, S.rooms.map((r, k) => h('li', {}, h('button', { type: 'button', disabled: r.tooBig, onclick: () => pickRoom(r.id) },

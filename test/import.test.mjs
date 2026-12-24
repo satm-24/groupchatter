@@ -51,5 +51,23 @@ async function wrongFile(build) {
   const { p, f, log } = await fresh(build); await f.setInputFiles('#file', join(fx, 'notes.txt')); await f.click('text=Find my chats'); await f.waitForSelector('[role=alert]');
   check(/isn't a Messages file/.test(await f.locator('[role=alert]').innerText()) && !log.errors.length, `[${build}] a wrong file gets a plain explanation`); await p.close();
 }
-for (const build of ['groupchatter.html', 'online.html']) await Promise.all(['numbers', 'gist', 'receipts'].map(m => mode(m, build)).concat(wrongFile(build)));
+// No contacts at first: numbers, then names once the file is added from inside the guide, then one typed by hand.
+async function names(build) {
+  const { p, f, log } = await fresh(build), T = `[${build} names] `, one = x => join(fx, x);
+  await f.setInputFiles('#file', ['chat.db', 'chat.db-wal'].map(one)); const drop = await f.locator('#drop').innerText();
+  await f.click('text=Find my chats'); await f.waitForSelector('#chats'); const list = await f.locator('#chats').innerText();
+  check(/show up as numbers/.test(drop) && /Number ending/.test(list) && /doesn't save names/.test(list), T + 'numbers are explained before and after opening');
+  await f.locator('#chats button', { hasText: 'Canary Club' }).click(); await f.waitForSelector('#title', { timeout: 20000 });
+  const strip = f.locator('#numbers'); check(/4 people here are still numbers/.test(await strip.innerText()), T + 'the guide says who is still a number');
+  await strip.locator('button').click(); await f.setInputFiles('#namesfile', one('notes.txt')); await f.waitForSelector('dialog [role=alert]:visible');
+  check(/couldn't find any/.test(await f.locator('dialog [role=alert]').innerText()), T + 'a file with no contacts says so and changes nothing');
+  await f.setInputFiles('#namesfile', one('contacts.vcf')); await f.waitForFunction(() => /1 person here is still a number/.test(document.getElementById('numbers')?.innerText || ''));
+  const flock = await f.locator('#flock').innerText(); check(/Priya N/.test(flock) && /Theo/.test(flock) && !(await f.locator('dialog').count()), T + 'adding contacts names everyone in them, in the same chat');
+  await f.locator('#flock button', { hasText: 'Number ending 0102' }).click(); await f.fill('.rename input', 'Dee'); await f.click('text=Save name'); await f.click('dialog .close');
+  check(/Dee/.test(await f.locator('#flock').innerText()) && !(await strip.innerText()), T + 'a name can be typed by hand');
+  // Changing the privacy setting starts a new reader. The names have to survive that.
+  await f.click('.lockpill'); await f.click('dialog label.mode:has([value=numbers])'); await f.click('text=Use this setting'); await f.waitForSelector('#title', { timeout: 20000 }); await p.waitForTimeout(400);
+  check(/Priya N/.test(await f.locator('#flock').innerText()) && !log.errors.length && !log.asked.length, T + 'names stay after changing the privacy setting, no errors ' + log.errors.concat(log.asked)); await p.close();
+}
+for (const build of ['groupchatter.html', 'online.html']) await Promise.all(['numbers', 'gist', 'receipts'].map(m => mode(m, build)).concat(wrongFile(build), names(build)));
 await b.close(); console.log(bad ? `${bad} FAILED` : 'All clear'); process.exit(bad ? 1 : 0);

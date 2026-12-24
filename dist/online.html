@@ -607,7 +607,7 @@ const PD_MESSAGES = (() => {
   function handleKey(id) {
     const s = String(id || '').trim().toLowerCase();
     if (s.includes('@')) return s;
-    const d = s.replace(/\D/g, '');
+    const d = s.replace(/\D/g, '').replace(/^0+/, '');   // 020 7946 0000 and +44 20 7946 0000 are one phone
     return d.length >= 7 ? d.slice(-10) : s;
   }
 
@@ -619,21 +619,52 @@ const PD_MESSAGES = (() => {
     return d.length >= 4 ? 'Number ending ' + d.slice(-4) : 'Unknown';
   }
 
-  function parseVcards(text) {
-    const names = new Map();
+  /* Who owns which number. People save numbers without an area or country code, so a short
+   * number (7 to 9 digits) also matches the end of a longer one, unless two people share it. */
+  function nameBook() {
+    const exact = new Map(), short = new Map();
+    return {
+      get size() { return exact.size; },
+      add(id, name) {
+        const k = handleKey(id), n = String(name || '').trim().slice(0, 60);
+        if (!n || (!k.includes('@') && !/^\d{7,}$/.test(k))) return;
+        exact.set(k, n);
+        if (/^\d{7,9}$/.test(k)) short.set(k, short.has(k) && short.get(k) !== n ? null : n);
+      },
+      get(k) {
+        if (exact.has(k)) return exact.get(k);
+        if (/^\d{10}$/.test(k)) for (const len of [9, 8, 7]) { const n = short.get(k.slice(-len)); if (n) return n; }
+        return undefined;
+      }
+    };
+  }
+
+  // A contacts export from a Mac. Only names, phone numbers and emails are looked at.
+  function parseVcards(text, book) {
     const lines = String(text).replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
-    let fn = '', keys = [];
+    let fn = '', ids = [];
     for (const line of lines) {
       const c = line.indexOf(':');
       if (c < 0) continue;
       const field = line.slice(0, c).split(';')[0].replace(/^item\d+\./i, '').toUpperCase();
       const v = line.slice(c + 1).trim();
-      if (field === 'BEGIN') { fn = ''; keys = []; }
-      else if (field === 'FN') fn = v.replace(/\\([,;\\])/g, '$1').slice(0, 60);
-      else if (field === 'TEL' || field === 'EMAIL') keys.push(handleKey(v.replace(/^tel:/i, '')));
-      else if (field === 'END' && fn) for (const k of keys) names.set(k, fn);
+      if (field === 'BEGIN') { fn = ''; ids = []; }
+      else if (field === 'FN') fn = v.replace(/\\([,;\\])/g, '$1');
+      else if (field === 'TEL' || field === 'EMAIL') ids.push(v.replace(/^(tel|mailto):/i, ''));
+      else if (field === 'END') for (const id of ids) book.add(id, fn);
     }
-    return names;
+  }
+
+  // The contacts database inside an iPhone backup. Same rule: names, phone numbers and emails only.
+  function readAddressBook(db, book) {
+    if (!db.has('ABPerson') || !db.has('ABMultiValue')) return;
+    const names = new Map();
+    db.scan('ABPerson', ['ROWID', 'First', 'Last', 'Organization', 'Nickname'], ([id, first, last, org, nick]) => {
+      names.set(id, [first, last].filter(Boolean).join(' ') || org || nick || '');
+    });
+    db.scan('ABMultiValue', ['record_id', 'property', 'value'], ([who, kind, v]) => {
+      if ((kind === 3 || kind === 4) && v) book.add(v, names.get(who));   // 3 is a phone number, 4 is an email
+    });
   }
 
   /* Since macOS Ventura most messages keep their words in `attributedBody`, Apple's old
@@ -746,7 +777,7 @@ const PD_MESSAGES = (() => {
     }, room.ids);
   }
 
-  return { index, load, parseVcards, decodeBody, handleKey, mask, toMs, MAX_PEOPLE };
+  return { index, load, nameBook, parseVcards, readAddressBook, decodeBody, handleKey, mask, toMs, MAX_PEOPLE };
 })();
 
 /* Reads one message and returns numbers about it. No network, no AI model.
@@ -1415,7 +1446,7 @@ const PD_DEMO = (() => {
 
   const rawPost = g.postMessage.bind(g);
   let S = null;
-  const fresh = () => ({ mode: 'gist', demo: false, now: Date.now(), db: null, idx: null, contacts: new Map(), rooms: [], room: null, chat: null, names: [] });
+  const fresh = () => ({ mode: 'gist', demo: false, now: Date.now(), db: null, idx: null, contacts: PD_MESSAGES.nameBook(), added: null, rooms: [], room: null, chat: null, names: [] });
   S = fresh();
 
   /* The exit gate. Everything leaving this worker passes through here, and any text that
@@ -1423,7 +1454,7 @@ const PD_DEMO = (() => {
    * Quotes pass only in Receipts mode. */
   const known = new Set();
   for (const s of PD_LEX.slang) { known.add(s.term); known.add(s.meaning); known.add(s.gen); }
-  const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
+  const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'names', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
     'sunny', 'hater', 'slang', 'formal', 'yap', 'night', 'start', 'kill', 'double', 'slow', 'fast', 'hype', 'caps', 'lurk', 'not-sqlite', 'damaged', 'encoding',
     'no-table', 'not-messages', 'empty', 'unknown', 'too-big', 'gate', 'probe', '']);
   const isEmoji = s => s.length <= 8 && /^[\p{Extended_Pictographic}\uFE0F\u200D]+$/u.test(s);
@@ -1446,10 +1477,23 @@ const PD_DEMO = (() => {
     const r = new FileReaderSync();
     return { size: f.size, readAt: (o, n) => new Uint8Array(r.readAsArrayBuffer(f.slice(o, o + n))) };
   };
-  function sendRooms() {
+  // Reads one contacts file into the name book. Says how many numbers and emails it added.
+  function addContacts(f, book) {
+    const before = book.size;
+    try {
+      const head = String.fromCharCode(...source(f).readAt(0, Math.min(15, f.size)));
+      if (head === 'SQLite format 3') PD_MESSAGES.readAddressBook(new PD_SQLITE.Database(source(f), null), book);
+      else PD_MESSAGES.parseVcards(new FileReaderSync().readAsText(f), book);
+    } catch (e) { /* A bad contacts file only costs you the names. */ }
+    return book.size - before;
+  }
+  function sendRooms(at) {
     const list = S.rooms.slice(0, 400);
     for (const r of list) { known.add(r.title); for (const p of r.people) known.add(p.name); }
-    send({ type: 'rooms', demo: S.demo, max: PD_MESSAGES.MAX_PEOPLE, rooms: list.map(r => ({
+    const all = new Map();
+    for (const r of S.rooms) if (!r.tooBig) for (const p of r.people) all.set(p.key, p.known);
+    const named = [...all.values()].filter(Boolean).length;
+    send({ type: 'rooms', demo: S.demo, at: at === undefined ? null : at, added: S.added, named, unnamed: all.size - named, max: PD_MESSAGES.MAX_PEOPLE, rooms: list.map(r => ({
       id: r.id, title: r.title, group: r.group, people: r.people.map(p => ({ name: p.name, known: p.known })), count: r.count, first: r.first, last: r.last, size: r.size, tooBig: r.tooBig })) });
   }
 
@@ -1457,12 +1501,25 @@ const PD_DEMO = (() => {
     demo(m) { S = fresh(); S.demo = true; S.mode = m.mode; S.now = m.now || Date.now(); S.rooms = PD_DEMO.rooms(S.now); sendRooms(); },
     async open(m) {
       S = fresh(); S.mode = m.mode;
-      if (m.contacts) S.contacts = PD_MESSAGES.parseVcards(new FileReaderSync().readAsText(m.contacts));
+      for (const f of m.contacts || []) S.added = (S.added || 0) + addContacts(f, S.contacts);
       S.db = new PD_SQLITE.Database(source(m.db), m.wal ? source(m.wal) : null);
       S.idx = PD_MESSAGES.index(S.db, S.contacts);
       S.rooms = S.idx.rooms;
       if (!S.rooms.length) { send({ type: 'error', code: 'empty' }); return; }
       sendRooms();
+    },
+    // Contacts added after the chats were opened. The last file in the list is the new one.
+    names(m) {
+      if (!S.db) return;
+      const book = PD_MESSAGES.nameBook(); let n = 0;
+      for (const f of m.contacts) n = addContacts(f, book);
+      send({ type: 'names', n });
+      if (!n) return;
+      // Names can fold two rows of the same person into one chat, so find the open chat again by its first text.
+      const mark = S.room ? S.room.ids[0] : null;
+      S.contacts = book; S.added = book.size; S.room = S.chat = null;
+      S.idx = PD_MESSAGES.index(S.db, S.contacts); S.rooms = S.idx.rooms;
+      sendRooms(mark === null ? undefined : S.rooms.findIndex(r => r.ids.includes(mark)));
     },
     pick(m) {
       const room = S.rooms.find(r => r.id === m.room);
@@ -1479,7 +1536,7 @@ const PD_DEMO = (() => {
       for (const p of room.people) known.add(p.name);
       known.add('You');
       S.chat = c.done(['You', ...room.people.map(p => p.name)]);
-      send({ type: 'ready', room: room.id, n: S.chat.n, first: S.chat.n ? S.chat.T[0] : null, last: S.chat.n ? S.chat.T[S.chat.n - 1] : null, names: S.chat.names });
+      send({ type: 'ready', room: room.id, n: S.chat.n, first: S.chat.n ? S.chat.T[0] : null, last: S.chat.n ? S.chat.T[S.chat.n - 1] : null, names: S.chat.names, known: [true, ...room.people.map(p => !!p.known)] });
     },
     report(m) { if (S.chat) send({ type: 'report', seq: m.seq, report: PD_ANALYZE.report(S.chat, m.from, m.to) }); },
     overlap() {
@@ -1857,7 +1914,7 @@ function standings(rows, A) {
 const ONLINE = document.documentElement.hasAttribute('data-online');
 const DAY = 864e5;
 const RANGES = [['30', '30 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All'], ['custom', 'Custom']];
-const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], first: null, last: null, files: null, since: 0,
+const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], known: [], named: 0, unnamed: 0, added: null, naming: null, first: null, last: null, files: null, since: 0,
   range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, birds: null, seat: null, who: null, sort: ['msgs', -1], guess: null, os: null });
 let S = blank();
 let seq = 0;
@@ -1925,12 +1982,14 @@ const Engine = (() => {
 
 function heard(m) {
   if (m.type === 'rooms') {
-    S.rooms = m.rooms; S.busy = null;
+    Object.assign(S, { rooms: m.rooms, busy: null, named: m.named, unnamed: m.unnamed, added: m.added });
+    if (m.at !== null) S.reopen = m.at;
     if (S.demo) pickRoom(S.wantRoom || 0);
     else if (S.reopen !== undefined && S.reopen !== null) { const r = S.reopen; S.reopen = null; pickRoom(r); } else { S.view = 'import'; render('chats'); }
-  } else if (m.type === 'progress') { const el = $('progress'); if (el) el.textContent = `${num(m.n)} texts read so far`; }
+  } else if (m.type === 'names') { const f = S.naming; S.naming = null; if (f) f(m.n); }
+  else if (m.type === 'progress') { const el = $('progress'); if (el) el.textContent = `${num(m.n)} texts read so far`; }
   else if (m.type === 'ready') {
-    Object.assign(S, { names: m.names, first: m.first, last: m.last, seat: null, who: null, guess: null });
+    Object.assign(S, { names: m.names, known: m.known, first: m.first, last: m.last, seat: null, who: null, guess: null });
     if (!m.n) { S.busy = null; S.error = 'empty'; S.view = 'import'; render(); return; }
     askReport(); Engine.send({ type: 'overlap' });
   } else if (m.type === 'report') {
@@ -2039,31 +2098,64 @@ function home() {
 
 /* ---------- importer ---------- */
 const guessOS = () => /Windows/i.test(navigator.userAgent) ? 'win' : /iPhone|iPad|Android/i.test(navigator.userAgent) ? 'phone' : 'mac';
+const contactsWhy = () => why('We only use it to match phone numbers and emails to names. Birthdays, addresses, notes and photos in the file are skipped.', true);
+const isContacts = name => /\.vcf$/i.test(name) || /^31bb7ba8/i.test(name) || /^AddressBook.*\.sqlitedb$/i.test(name);
+const plusContacts = x => { const same = c => c.name === x.name && c.size === x.size && c.lastModified === x.lastModified; const had = (S.files && S.files.contacts) || []; return [...had.filter(c => !same(c)), x]; };
 const STEPS = {
   mac: () => [h('ol', {},
       h('li', {}, 'Quit Messages (', h('kbd', {}, 'Cmd Q'), ') so the file is up to date.'),
       h('li', {}, 'In Finder press ', h('kbd', {}, 'Shift Cmd G'), ', paste ', h('code', {}, '~/Library/Messages'), ' and hit return.'),
       h('li', {}, 'Hold ', h('kbd', {}, 'Option'), ' and drag ', h('code', {}, 'chat.db'), ' to your Desktop. That makes a copy, so the original is never touched. Do the same with ', h('code', {}, 'chat.db-wal'), ' if you see it. It holds your newest texts.'),
       h('li', {}, 'Drop the copies below.')),
-    h('div', {}, h('h3', {}, 'Want names instead of numbers?'), h('p', {}, 'Messages doesn\'t save names. In Contacts, select everyone (', h('kbd', {}, 'Cmd A'), '), then File, Export, Export vCard. Drop that file in too.', why('We only use it to match phone numbers and emails to names. Birthdays, addresses, notes and photos in the file are skipped.', true)),
+    h('div', {}, h('h3', {}, 'Get everyone\'s names too'), h('p', {}, 'Messages only saves phone numbers. The names are in your contacts. Open Contacts, select everyone (', h('kbd', {}, 'Cmd A'), '), then File, Export, Export vCard. Drop that file in too.', contactsWhy()),
       h('p', { class: 'note small' }, h('strong', {}, 'Missing older texts?'), ' Your Mac only has what it has synced. On both your iPhone and Mac, turn on Messages in iCloud, then give it time to finish.'))],
   win: () => [h('ol', {},
       h('li', {}, 'Install Apple Devices from the Microsoft Store and plug in your iPhone.'),
       h('li', {}, 'Choose to back up to this computer. Leave ', h('strong', {}, 'Encrypt local backup'), ' off, or the file can\'t be read.'),
       h('li', {}, 'When it finishes, open File Explorer and paste ', h('code', {}, '%USERPROFILE%\\Apple\\MobileSync\\Backup')),
-      h('li', {}, 'Open the newest folder, then the folder named ', h('code', {}, '3d'), '. Find the file starting ', h('code', {}, '3d0d7e5f'), ' and drop it below.')),
+      h('li', {}, 'Open the newest folder, then the folder named ', h('code', {}, '3d'), '. Find the file starting ', h('code', {}, '3d0d7e5f'), ' and drop it below.'),
+      h('li', {}, 'For names instead of numbers, go back and open the folder named ', h('code', {}, '31'), '. Drop in the file starting ', h('code', {}, '31bb7ba8'), ' too.', contactsWhy())),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Delete that backup after.'), ' An unencrypted backup is a full, readable copy of your phone. Once your guide is made, delete it or turn encryption back on.'),
       h('p', { class: 'small', css: { 'margin-top': '16px' } }, 'If you use iTunes instead, the folder is ', h('code', {}, '%APPDATA%\\Apple Computer\\MobileSync\\Backup'), '.'))],
   phone: () => [h('div', {}, h('h3', {}, 'You\'ll need a computer for this part'), h('p', {}, 'Every iPhone keeps this file, but Apple doesn\'t let any app open it on the phone. A Mac that gets your texts is the easiest way. A Windows PC works too, using a backup.')),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Careful with apps that say otherwise.'), ' Anything that promises to read your iMessages straight from the phone is asking you to forward, screenshot or upload them.'))]
 };
 function takeFiles(list) {
-  const f = { ...(S.files || {}) };
+  const f = S.files = { ...(S.files || {}) };
   for (const x of list) {
-    if (/\.vcf$/i.test(x.name)) f.contacts = x; else if (/-wal$/i.test(x.name)) f.wal = x; else if (/-shm$/i.test(x.name)) continue; else f.db = x;
+    if (isContacts(x.name)) f.contacts = plusContacts(x); else if (/-wal$/i.test(x.name)) f.wal = x; else if (/-shm$/i.test(x.name)) continue; else f.db = x;
   }
-  S.files = f; S.error = null; S.rooms = null; render('drop');
+  S.error = null; S.rooms = null; render('drop');
 }
+/* Turning numbers into names. Works before or after a chat is open. */
+function namesDialog() {
+  const box = dialog('priv'), said = h('p', { class: 'note bad', role: 'alert', hidden: true }), open = !!S.rooms;
+  const add = x => {
+    if (!x) return;
+    const contacts = plusContacts(x);
+    if (!open) { S.files = { ...(S.files || {}), contacts }; box.close(); render('drop'); return; }
+    said.hidden = true;
+    S.naming = n => {
+      if (!n) { put(said, 'We couldn\'t find any new phone numbers or emails in that file. On a Mac, pick Export vCard, not Contacts Archive.'); said.hidden = false; return; }
+      S.files = { ...S.files, contacts }; box.close();
+    };
+    Engine.send({ type: 'names', contacts });
+  };
+  const input = h('input', { type: 'file', id: 'namesfile', hidden: true, onchange: e => { add(e.target.files[0]); e.target.value = ''; } });
+  const steps = (S.os || guessOS()) === 'win'
+    ? [h('li', {}, 'Go back to the iPhone backup folder where you found your Messages file.'), h('li', {}, 'Open the folder named ', h('code', {}, '31'), ' and find the file starting ', h('code', {}, '31bb7ba8'), '.'), h('li', {}, 'Choose it below.')]
+    : [h('li', {}, 'On your Mac, open Contacts and press ', h('kbd', {}, 'Cmd A'), ' to select everyone.'), h('li', {}, 'Click File, Export, Export vCard. Save it to your Desktop.'), h('li', {}, 'Choose that file below.')];
+  put(box, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), h('h2', {}, 'Turn numbers into names'),
+    h('p', { css: { 'margin-top': '10px' } }, 'Messages only saves phone numbers. The names are in your contacts, and your browser won\'t let a page open those by itself. Add your contacts once and everyone in them gets named.'),
+    h('div', { class: 'how', css: { 'grid-template-columns': '1fr' } }, h('ol', {}, steps)), said, input,
+    h('div', { class: 'row', css: { 'margin-top': '20px' } }, h('button', { class: 'btn go', type: 'button', onclick: () => input.click() }, 'Choose contacts file')),
+    h('p', { class: 'small', css: { 'margin-top': '14px' } }, 'It opens right here and is never uploaded.', contactsWhy(), S.view === 'book' && ' Only missing one or two? Click their bird and type a name.'));
+  box.showModal();
+}
+// What to say about people who still show up as numbers.
+const numbersNote = () => S.added === null ? 'People show up as numbers because Messages doesn\'t save names.'
+  : !S.added ? 'We couldn\'t find any phone numbers or emails in that contacts file.'
+  : `Your contacts named ${num(S.named)} of ${plural(S.named + S.unnamed, 'person', 'people')}. The rest aren't in that file.`;
 function modePicker(name, onPick) {
   return h('div', { class: 'modes', role: 'radiogroup', 'aria-label': 'How much it reads' }, Object.entries(MODES).map(([k, m]) => h('label', { class: 'mode' },
     h('input', { type: 'radio', name, value: k, checked: S.mode === k, 'aria-label': m.name + '. ' + m.line, onchange: () => onPick(k) }),
@@ -2075,7 +2167,7 @@ function importer() {
   const input = h('input', { type: 'file', multiple: true, id: 'file', hidden: true, onchange: e => takeFiles(e.target.files) });
   const drop = h('div', { class: 'drop', id: 'drop' }, input,
     h('h3', {}, f ? 'Ready when you are' : 'Drop chat.db here'),
-    f ? h('div', { class: 'files' }, f.db ? h('span', {}, 'Messages: ' + f.db.name) : h('span', {}, 'Still need your Messages file'), f.wal && h('span', {}, 'Latest texts: ' + f.wal.name), f.contacts && h('span', {}, 'Contacts: ' + f.contacts.name))
+    f ? h('div', { class: 'files' }, f.db ? h('span', {}, 'Messages: ' + f.db.name) : h('span', {}, 'Still need your Messages file'), f.wal && h('span', {}, 'Latest texts: ' + f.wal.name), f.contacts ? h('span', {}, 'Contacts: ' + f.contacts.map(c => c.name).join(', ')) : f.db && h('span', { class: 'small' }, 'No contacts yet, so people will show up as numbers. ', h('button', { class: 'link', type: 'button', onclick: namesDialog }, 'Add names')))
       : h('p', {}, 'Add chat.db-wal and your contacts file at the same time if you have them.'),
     h('div', { class: 'row' }, h('button', { class: f && f.db ? 'btn' : 'btn go', type: 'button', onclick: () => input.click() }, f ? 'Add another file' : 'Choose files'), f && f.db && h('button', { class: 'btn go', type: 'button', onclick: openFiles }, 'Find my chats')),
     h('p', { class: 'small' }, 'This opens the file where it is. It does not upload it.', why('Your browser hands the app read-only access to the file you picked. It can\'t change it, can\'t see any other file, and can\'t reach the internet.', true)));
@@ -2085,6 +2177,7 @@ function importer() {
 
   const chats = S.rooms && h('section', { class: 'paper page', id: 'chats' }, h('div', { class: 'wrap' }, h('h2', {}, 'Pick a chat'),
     h('p', { class: 'lead' }, 'We found ', plural(S.rooms.length, 'chat'), '. No texts have been opened yet. Only the one you pick will be.', why('This list is built from who is in each chat and how many texts it has. The words are not touched until you choose.', true)),
+    S.unnamed > 0 && h('div', { class: 'note row', id: 'numbers' }, h('span', {}, numbersNote()), h('button', { class: 'btn', type: 'button', onclick: namesDialog }, S.added ? 'Add more contacts' : 'Add names')),
     h('label', { class: 'row', css: { 'margin-top': '18px' } }, 'Only read texts from', h('select', { class: 'field', onchange: e => { S.since = Number(e.target.value); S.sinceDays = e.target.selectedIndex; } },
       [['all of it', 0], ['the past year', 365], ['the past 2 years', 730], ['the past 6 months', 182]].map(([t, d], i) => h('option', { value: d ? Date.now() - d * DAY : 0, selected: S.sinceDays === i }, t)))),
     h('ul', { class: 'chats' }, S.rooms.map((r, k) => h('li', {}, h('button', { type: 'button', disabled: r.tooBig, onclick: () => pickRoom(r.id) },
@@ -2186,9 +2279,18 @@ function paint(el, kids) {
 function book() {
   setTimeout(() => { paintBar(); paintBook(); }, 0);
   return [h('div', { class: 'paper' }, topBar()), S.demo && h('div', { class: 'pine' }, h('p', { class: 'wrap small', css: { 'padding-block': '9px', 'max-width': '1240px' } }, 'This is a sample. Everyone here is made up. To see your own iMessage chat, you need your own Messages file.')),
-    h('div', { id: 'bar' }), h('div', { id: 'book' })];
+    h('div', { id: 'numbers' }), h('div', { id: 'bar' }), h('div', { id: 'book' })];
+}
+// Shown while anyone in this chat is still a phone number.
+function paintNumbers() {
+  const el = $('numbers'); if (!el) return;
+  const n = S.demo || S.show !== 'names' ? 0 : S.known.filter((k, i) => !k && !S.alias[i]).length;
+  paint(el, n ? [h('div', { class: 'ochre' }, h('div', { class: 'wrap row small', css: { 'padding-block': '10px', 'max-width': '1240px' } },
+    h('span', {}, h('strong', {}, n === 1 ? '1 person here is still a number.' : `${n} people here are still numbers.`), S.added ? ' They aren\'t in your contacts file. Click their bird to type a name.' : ' Add your contacts to see names.'),
+    h('button', { class: 'link', type: 'button', 'data-k': 'addnames', onclick: namesDialog }, S.added ? 'Add more contacts' : 'Add names')))] : []);
 }
 function paintBar() {
+  paintNumbers();
   const bar = $('bar'); if (!bar) return;
   const rooms = S.rooms.filter(r => !r.tooBig);
   paint(bar, [h('div', { class: 'wrap' },
@@ -2242,7 +2344,7 @@ function profile(i) {
       ...(words ? [[`${pct(p.pos)} / ${pct(p.neg)}`, 'happy / grumpy texts'], [num(p.plans), 'plans started'], [p.answered ? `${num(p.downs)} / ${num(p.maybes)}` : 'n/a', 'said yes / said maybe'], [num(p.cancels), 'times cancelled']] : [[num(p.starts), 'times they revived the chat'], [num(p.given), 'reactions given']])];
     const speaks = [['Gen Z', p.z], ['millennial', p.m], ['old school', p.x]].sort((a, b) => b[1] - a[1])[0];
     const B = Birds.LIST[S.birds[i]], dark = B.bg === 'night', reason = whyBird(i);
-    const field = h('input', { class: 'field', type: 'text', maxlength: 40, 'aria-label': 'Rename', value: S.alias[i] || S.names[i] });
+    const field = h('input', { class: 'field', type: 'text', maxlength: 40, 'aria-label': S.known[i] ? 'Rename' : 'Their name', placeholder: 'Type their name', value: S.alias[i] || (S.known[i] ? S.names[i] : '') });
     const rename = () => { S.alias[i] = field.value.trim().slice(0, 40); paintBar(); paintBook(); draw(); };
     put(box, h('div', { class: dark ? 'panel night' : 'panel', css: { background: Birds.BG[B.bg] } }, birdOf(i), h('div', { css: { 'text-align': 'center' } }, h('p', { class: 'latin' }, cap(B.name)), reason && h('p', {}, reason))), h('div', { class: 'in' }, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), h('h2', { class: 'name' }, nm(i)),
       wins.length ? h('ul', { class: 'say2' }, wins.slice(0, 5).map(a => h('li', {}, plainTitle(a.id)))) : h('p', { class: 'say2' }, p.msgs ? 'No awards, no drama.' : 'Not spotted. No texts in these dates.'),
@@ -2250,7 +2352,7 @@ function profile(i) {
       words && p.slang.length > 0 && h('p', { css: { 'margin-top': '18px' } }, h('strong', {}, 'Says a lot: '), p.slang.slice(0, 4).map(x => '"' + x[0] + '"').join(', '), speaks[1] > 4 && `. Speaks fluent ${speaks[0]}.`),
       words && p.emoji.length > 0 && h('p', {}, h('strong', {}, 'Top emoji: '), p.emoji.map(x => x[0]).join(' ')),
       h('div', { class: 'row', css: { 'margin-top': '18px' } }, h('button', { class: 'btn', type: 'button', onclick: () => { nextBird(i); draw(); paintBook(); box.querySelector('.btn').focus(); } }, 'Pick another bird')),
-      i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, 'Rename'))));
+      i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
   };
   draw(); box.showModal();
 }

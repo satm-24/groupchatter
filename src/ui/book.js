@@ -14,9 +14,18 @@ function paint(el, kids) {
 function book() {
   setTimeout(() => { paintBar(); paintBook(); }, 0);
   return [h('div', { class: 'paper' }, topBar()), S.demo && h('div', { class: 'pine' }, h('p', { class: 'wrap small', css: { 'padding-block': '9px', 'max-width': '1240px' } }, 'This is a sample. Everyone here is made up. To see your own iMessage chat, you need your own Messages file.')),
-    h('div', { id: 'bar' }), h('div', { id: 'book' })];
+    h('div', { id: 'numbers' }), h('div', { id: 'bar' }), h('div', { id: 'book' })];
+}
+// Shown while anyone in this chat is still a phone number.
+function paintNumbers() {
+  const el = $('numbers'); if (!el) return;
+  const n = S.demo || S.show !== 'names' ? 0 : S.known.filter((k, i) => !k && !S.alias[i]).length;
+  paint(el, n ? [h('div', { class: 'ochre' }, h('div', { class: 'wrap row small', css: { 'padding-block': '10px', 'max-width': '1240px' } },
+    h('span', {}, h('strong', {}, n === 1 ? '1 person here is still a number.' : `${n} people here are still numbers.`), S.added ? ' They aren\'t in your contacts file. Click their bird to type a name.' : ' Add your contacts to see names.'),
+    h('button', { class: 'link', type: 'button', 'data-k': 'addnames', onclick: namesDialog }, S.added ? 'Add more contacts' : 'Add names')))] : []);
 }
 function paintBar() {
+  paintNumbers();
   const bar = $('bar'); if (!bar) return;
   const rooms = S.rooms.filter(r => !r.tooBig);
   paint(bar, [h('div', { class: 'wrap' },
@@ -70,7 +79,7 @@ function profile(i) {
       ...(words ? [[`${pct(p.pos)} / ${pct(p.neg)}`, 'happy / grumpy texts'], [num(p.plans), 'plans started'], [p.answered ? `${num(p.downs)} / ${num(p.maybes)}` : 'n/a', 'said yes / said maybe'], [num(p.cancels), 'times cancelled']] : [[num(p.starts), 'times they revived the chat'], [num(p.given), 'reactions given']])];
     const speaks = [['Gen Z', p.z], ['millennial', p.m], ['old school', p.x]].sort((a, b) => b[1] - a[1])[0];
     const B = Birds.LIST[S.birds[i]], dark = B.bg === 'night', reason = whyBird(i);
-    const field = h('input', { class: 'field', type: 'text', maxlength: 40, 'aria-label': 'Rename', value: S.alias[i] || S.names[i] });
+    const field = h('input', { class: 'field', type: 'text', maxlength: 40, 'aria-label': S.known[i] ? 'Rename' : 'Their name', placeholder: 'Type their name', value: S.alias[i] || (S.known[i] ? S.names[i] : '') });
     const rename = () => { S.alias[i] = field.value.trim().slice(0, 40); paintBar(); paintBook(); draw(); };
     put(box, h('div', { class: dark ? 'panel night' : 'panel', css: { background: Birds.BG[B.bg] } }, birdOf(i), h('div', { css: { 'text-align': 'center' } }, h('p', { class: 'latin' }, cap(B.name)), reason && h('p', {}, reason))), h('div', { class: 'in' }, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), h('h2', { class: 'name' }, nm(i)),
       wins.length ? h('ul', { class: 'say2' }, wins.slice(0, 5).map(a => h('li', {}, plainTitle(a.id)))) : h('p', { class: 'say2' }, p.msgs ? 'No awards, no drama.' : 'Not spotted. No texts in these dates.'),
@@ -78,7 +87,7 @@ function profile(i) {
       words && p.slang.length > 0 && h('p', { css: { 'margin-top': '18px' } }, h('strong', {}, 'Says a lot: '), p.slang.slice(0, 4).map(x => '"' + x[0] + '"').join(', '), speaks[1] > 4 && `. Speaks fluent ${speaks[0]}.`),
       words && p.emoji.length > 0 && h('p', {}, h('strong', {}, 'Top emoji: '), p.emoji.map(x => x[0]).join(' ')),
       h('div', { class: 'row', css: { 'margin-top': '18px' } }, h('button', { class: 'btn', type: 'button', onclick: () => { nextBird(i); draw(); paintBook(); box.querySelector('.btn').focus(); } }, 'Pick another bird')),
-      i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, 'Rename'))));
+      i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
   };
   draw(); box.showModal();
 }
