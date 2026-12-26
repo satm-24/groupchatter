@@ -63,6 +63,13 @@ One extra check reads five real Apple-format samples. They belong to [imessage-e
 | `src/ui/` | Everything you look at. Names and words for the awards are in `copy.js`. |
 | `src/engine/lexicon.js` | The slang list, about 130 terms. Add to it when it gets old, which will be soon. |
 
-If you host it, use the headers in `dist/_headers`. Put it on its own address with nothing else there.
+## Host it
+
+GitHub Pages can host it. In the repo, go to **Settings > Pages** and set **Source** to **GitHub Actions**. After that, every change to `main` publishes `dist/groupchatter.html` on its own. The steps are in `.github/workflows/pages.yml`.
+
+- A private repo needs a paid GitHub plan for this. The site itself is public either way.
+- GitHub Pages ignores `dist/_headers`. See [SECURITY.md](SECURITY.md) for what that changes.
+
+On a host that supports custom headers, use the ones in `dist/_headers`. Put it on its own address with nothing else there.
 
 The two fonts, Vollkorn and Alegreya Sans, are free to use under the Open Font License. See `src/fonts/LICENSES.txt`.

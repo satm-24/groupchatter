@@ -27,6 +27,13 @@ No outside firm has audited this. Everything below is our own work and our own t
 
 If any of that matters to you, use the single file with the wifi off.
 
+## If it's hosted on GitHub Pages
+
+This is the single file, so the main locks still apply: no internet requests, scripts checked by fingerprint, and the locked frame. Those rules are written inside the page. Two things differ from opening it on your own computer:
+
+- **The extra headers aren't sent.** GitHub Pages doesn't allow custom ones, so `dist/_headers` has no effect. The main loss is that another website could show this page inside its own.
+- **GitHub logs visitors' IP addresses.** It sees that someone opened the page, never their chats.
+
 ## The three settings
 
 | | Just the numbers | The gist (default) | Receipts |
