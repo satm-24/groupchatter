@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- The rules the browser enforces on this page. "none" means no internet in any form.
      Only the exact scripts and styles below may run, checked by fingerprint. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9BJgmEzrVa03OvqVTAGAK68H5nkKijA1tXTU3F7fCPc=' 'sha256-WEfFOmnDwYYlyPVvTCA1qvpIHBkezRWl6/NlQZrNTJU='; style-src 'sha256-qgvuvG8RCGtss9gWotyLIjx8NJqzuoNlSg1KQiaXuW4=' 'sha256-5vrNeeqFnV8UHcJjvWYyYpY46W4JPgKl1OI0ICGY8JY='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types groupchatter">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9BJgmEzrVa03OvqVTAGAK68H5nkKijA1tXTU3F7fCPc=' 'sha256-WEfFOmnDwYYlyPVvTCA1qvpIHBkezRWl6/NlQZrNTJU='; style-src 'sha256-qgvuvG8RCGtss9gWotyLIjx8NJqzuoNlSg1KQiaXuW4=' 'sha256-rlu0ec1uXk5Izn64NIwO8lxOTpbkDbQfgr9WU4R/uIE='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types groupchatter">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -90,6 +90,10 @@ h2 .why{vertical-align:.45em;margin-left:12px}
 #bar .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:9px}
 .pickchat,.field{min-height:44px;border:2px solid var(--ink);border-radius:22px;background:var(--white);padding:6px 16px;font-size:17px;font-weight:700}
 .pickchat{max-width:250px}
+/* Browsers put their own arrow right against the edge, so this draws one: two short strokes that meet in a V. */
+select{appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis}
+select.pickchat,select.field{padding-right:42px;background:linear-gradient(45deg,transparent 41%,var(--ink) 42% 58%,transparent 59%) right 24px top calc(50% + 1px)/8px 8px no-repeat,linear-gradient(-45deg,transparent 41%,var(--ink) 42% 58%,transparent 59%) right 17px top calc(50% + 1px)/8px 8px no-repeat,var(--white)}
+@media(forced-colors:active){select{appearance:auto;-webkit-appearance:auto}}
 .seg{display:flex;border:2px solid var(--ink);border-radius:22px;overflow:hidden;background:var(--white)}
 .seg button{border:0;background:none;min-height:40px;padding:4px 15px;font-weight:700;font-size:17px;border-left:2px solid var(--soft)}
 .seg button:first-child{border-left:0}
@@ -1347,7 +1351,8 @@ const PD_ANALYZE = (() => {
 
   /* Awards. Each one ranks people by a rate, so the loudest person does not win
    * everything, and pulls small samples toward the group average so three texts cannot
-   * take a trophy. `n` and `d` are the plain counts shown as proof. */
+   * take a trophy. `n` and `d` are the plain counts shown as proof. People who barely text
+   * sit out, except where `quiet` is set: that award is about them, so one text is enough. */
   const AWARDS = [
     { id: 'plans', words: 1, n: p => p.plans, d: p => p.msgs, min: 3 },
     { id: 'maybe', words: 1, n: p => p.maybes, d: p => p.answered, min: 3 },
@@ -1367,7 +1372,7 @@ const PD_ANALYZE = (() => {
     { id: 'fast', n: p => p.reply || 0, d: () => 1, min: 1, raw: true, time: true, low: true },
     { id: 'hype', n: p => p.given, d: (p, x) => Math.max(1, x.total - p.msgs), min: 5 },
     { id: 'caps', words: 1, n: p => p.caps, d: p => p.msgs, min: 4 },
-    { id: 'lurk', n: p => p.msgs, d: (p, x) => x.total, min: 1, raw: true, low: true, group: true }
+    { id: 'lurk', n: p => p.msgs, d: (p, x) => x.total, min: 1, raw: true, low: true, group: true, quiet: true }
   ];
   function awards(people, C, plans, from, to) {
     const x = { plans, total: people.reduce((s, p) => s + p.msgs, 0), starts: people.reduce((s, p) => s + p.starts, 0) };
@@ -1377,7 +1382,7 @@ const PD_ANALYZE = (() => {
       if (A.words && C.mode === 'numbers') { res.push({ id: A.id, locked: true }); continue; }
       if (A.group && people.length < 3) continue;
       if (active.length < 2) continue;
-      const rows = active.map(p => ({ who: p.i, n: A.n(p, x), d: A.d(p, x) }));
+      const rows = (A.quiet ? people.filter(p => p.msgs > 0) : active).map(p => ({ who: p.i, n: A.n(p, x), d: A.d(p, x) }));
       const N = rows.reduce((s, r) => s + r.n, 0), D = rows.reduce((s, r) => s + r.d, 0);
       const prior = D ? N / D : 0, k = A.raw ? 0 : Math.max(10, D / rows.length * 0.08);
       for (const r of rows) {
