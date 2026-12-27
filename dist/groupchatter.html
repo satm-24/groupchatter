@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- The rules the browser enforces on this page. "none" means no internet in any form.
      Only the exact scripts and styles below may run, checked by fingerprint. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9BJgmEzrVa03OvqVTAGAK68H5nkKijA1tXTU3F7fCPc=' 'sha256-BdOLpNc+sa6POO55xFD3MX3E0kFurwjIHSUlCyqGcNU='; style-src 'sha256-qgvuvG8RCGtss9gWotyLIjx8NJqzuoNlSg1KQiaXuW4=' 'sha256-Mipe63dQnHCAdmE/URg4ZtRsIidfCOzFUhbjHAc6VZ0='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types groupchatter">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9BJgmEzrVa03OvqVTAGAK68H5nkKijA1tXTU3F7fCPc=' 'sha256-3gYWHyUPbAbPAtk5SaO1Q/s6UXGGacPpVbPACiuCblA='; style-src 'sha256-qgvuvG8RCGtss9gWotyLIjx8NJqzuoNlSg1KQiaXuW4=' 'sha256-HQIbosA4apmlkx7KhQmzfnSpEHPgFiysXiWE9AZw3GA='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types groupchatter">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -274,6 +274,8 @@ dialog::backdrop{background:rgba(22,53,45,.76)}
 .dlg:has(.share){width:min(560px,calc(100vw - 24px))}
 .rename{display:flex;gap:8px;margin-top:20px}.rename input{flex:1;width:100%}
 .priv{padding:24px 26px 28px}.priv h2{font-size:40px}.priv .modes{margin-top:18px}.priv .mode{font-size:17px;padding:8px 8px 16px}.priv .mode strong{font-size:23px}
+.pass{margin:20px 0;padding:16px 18px;max-width:none;background:var(--ochre);border-radius:6px;font:700 clamp(23px,6.2vw,38px)/1.2 ui-monospace,Menlo,Consolas,monospace;text-align:center;letter-spacing:.02em;white-space:nowrap;user-select:all;-webkit-user-select:all}
+#myname,#password{flex:1 1 250px}
 .busy{min-height:70vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px}
 .busy .bird{width:210px;height:auto}
 h1:focus,h2:focus{outline:none}
@@ -1573,6 +1575,7 @@ const PD_DEMO = (() => {
   };
 })();
 <\/script>
+<script type="application/json" id="locked">[]<\/script>
 <script>(() => {
 'use strict';
 for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebTransport', 'localStorage', 'sessionStorage', 'indexedDB']) { try { delete window[k]; Object.defineProperty(window, k, { value: undefined }); } catch (e) { /* not there */ } }
@@ -1777,7 +1780,7 @@ const AWARDS = {
   slang:  { bird: 'bluebird', trait: 'chronically online', why: 'Always tweeting.', title: 'Most chronically online', ask: 'Who is chronically online?', v: r => (r.score * 100).toFixed(1), unit: 'Slang words per 100 texts', small: 1, proof: r => `Used Gen Z slang ${plural(r.n, 'time')}.`, how: 'Counts words from our Gen Z slang list, per text sent.' },
   formal: { bird: 'penguin', trait: 'signs every text', why: 'Dressed for dinner at all times.', title: 'Most likely to sign their texts', ask: 'Who texts like it\'s a letter?', v: r => (r.score * 100).toFixed(1), unit: 'Letter-style texts per 100', small: 1, proof: r => `${num(r.n)} texts with full punctuation, a greeting or a sign-off.`, how: 'Greetings, sign-offs, "..." and "Love, Mom" all count.' },
   yap:    { bird: 'macaw', trait: 'never stops talking', why: 'Never stops talking, and repeats the good bits.', title: 'Biggest yapper', ask: 'Who talks the most?', v: r => pct(r.n / Math.max(1, r.d)), unit: 'Share of the chat', proof: r => `${num(r.n)} texts. That's ${pct(r.n / Math.max(1, r.d))} of the whole chat.`, how: 'Most texts sent. That is the entire test.' },
-  night:  { bird: 'owl', trait: 'up at 3 am', why: 'Up all night.', title: 'Night owl', ask: 'Who is up at 3 am?', v: r => pct(r.score), unit: 'Share of texts sent after midnight', small: 1, proof: r => `${num(r.n)} texts sent between midnight and 5 am.`, how: 'The share of each person\'s texts sent between midnight and 5 am, in your time zone.' },
+  night:  { bird: 'owl', trait: 'up at 3 am', why: 'Up all night.', title: 'Night owl', ask: 'Who is up at 3 am?', v: r => pct(r.score), unit: 'Share of texts sent after midnight', small: 1, proof: r => `${num(r.n)} texts sent between midnight and 5 am.`, how: 'The share of each person\'s texts sent between midnight and 5 am, going by the computer that made the guide.' },
   start:  { bird: 'robin', trait: 'revives the chat', why: 'The first sign of life after a long quiet.', title: 'Most likely to revive the chat', ask: 'Who brings the chat back to life?', v: r => plural(r.n, 'time'), unit: 'Times they broke the silence', proof: r => `Broke the silence ${plural(r.n, 'time')}.`, how: 'Counts the first text after six or more hours of quiet.' },
   kill:   { bird: 'vulture', trait: 'kills the chat', why: 'Shows up when things go dead.', title: 'Most likely to kill the chat', ask: 'Who kills the chat?', v: r => (r.score * 100).toFixed(1), unit: 'Last words per 100 texts', small: 1, proof: r => `Had the last word before a long silence ${plural(r.n, 'time')}.`, how: 'Counts the last text before six or more hours of quiet, per text sent.' },
   double: { bird: 'toucan', trait: 'double texts', why: 'Why send one text when toucan send two?', title: 'Most likely to double text', ask: 'Who double texts?', v: r => (r.score * 100).toFixed(1), unit: 'Double texts per 100 texts', small: 1, proof: r => `Double texted ${plural(r.n, 'time')}.`, how: 'Counts runs of two or more texts in a row, per text sent.' },
@@ -1922,12 +1925,13 @@ function standings(rows, A) {
   return h('div', { class: 'standings' }, h('p', {}, A.unit), h('ul', { class: 'bars' }, rows.slice(0, 6).map((r, i) => h('li', { class: i ? '' : 'on' }, h('span', { class: 'n' }, nm(r.who)), h('span', { class: 'bar', css: { width: Math.max(1, Math.max(0, vals[i]) / max * 100).toFixed(1) + '%' } }), h('span', { class: 'v' }, r.score === null ? 'n/a' : A.v(r))))));
 }
 
-/* What the page knows. It lives in memory only: no cookies, no storage, nothing saved. */
+/* What the page knows. It lives in memory only: no cookies, no storage. The only things it can save are ones you click to save. */
 // The copy hosted on claude.ai. Pages there can't start downloads, and visitors can leave comments.
 const ONLINE = document.documentElement.hasAttribute('data-online');
 const DAY = 864e5;
 const RANGES = [['30', '30 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All'], ['custom', 'Custom']];
-const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], known: [], named: 0, unnamed: 0, added: null, naming: null, first: null, last: null, files: null, since: 0,
+// `shared` holds a guide a friend made, opened with a password. It has no reader and no Messages file behind it.
+const blank = () => ({ shared: null, view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], known: [], named: 0, unnamed: 0, added: null, naming: null, first: null, last: null, files: null, since: 0,
   range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, birds: null, seat: null, who: null, sort: ['msgs', -1], guess: null, os: null });
 let S = blank();
 let seq = 0;
@@ -1938,11 +1942,13 @@ function initials(name) {
   if (/^[^\p{L}]*$/u.test(name)) return name;
   return name.replace(/<[^>]*>/g, '').trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join('').toUpperCase() || '?';
 }
+// Person 0 is whoever's Messages file it is. In a guide from a friend, that isn't the reader.
+const isYou = i => i === 0 && !S.shared;
 // The name to show for person i, following the names setting everywhere, share image included.
 function nm(i) {
   const real = S.alias[i] || S.names[i] || '?';
-  if (i === 0 || S.show === 'names') return real;
-  return S.show === 'initials' ? initials(real) : 'Bird ' + letter(i - 1);
+  if (isYou(i) || S.show === 'names') return real;
+  return S.show === 'initials' ? initials(real) : 'Bird ' + letter(S.shared ? i : i - 1);
 }
 function outsider(name, k) {
   const i = S.names.indexOf(name);
@@ -2006,6 +2012,7 @@ function heard(m) {
     if (!m.n) { S.busy = null; S.error = 'empty'; S.view = 'import'; render(); return; }
     askReport(); Engine.send({ type: 'overlap' });
   } else if (m.type === 'report') {
+    if (asked.has(m.seq)) { asked.get(m.seq)(m.report); asked.delete(m.seq); return; }
     if (m.seq !== seq) return;
     const entering = S.view !== 'book' || S.busy;
     S.report = m.report; S.busy = null; S.view = 'book';
@@ -2017,14 +2024,20 @@ function heard(m) {
   else if (m.type === 'error') { S.busy = null; S.error = m.code; S.view = 'import'; if (['not-sqlite', 'damaged', 'encoding', 'no-table', 'not-messages', 'empty'].includes(m.code)) { S.files = null; S.rooms = null; } render('drop'); }
 }
 
-function bounds() {
+function bounds(range = S.range) {
   const end = new Date(); end.setHours(23, 59, 59, 999);
-  if (S.range === 'custom' && S.from && S.to) return [S.from, S.to];
-  if (S.range === 'all') return [S.first, end.getTime()];
-  const a = new Date(end); a.setDate(a.getDate() - Number(S.range === 'custom' ? 365 : S.range) + 1); a.setHours(0, 0, 0, 0);
+  if (range === 'custom' && S.from && S.to) return [S.from, S.to];
+  if (range === 'all') return [S.first, end.getTime()];
+  const a = new Date(end); a.setDate(a.getDate() - Number(range === 'custom' ? 365 : range) + 1); a.setHours(0, 0, 0, 0);
   return [a.getTime(), end.getTime()];
 }
-function askReport() { const [from, to] = bounds(); S.from = from; S.to = to; Engine.send({ type: 'report', seq: ++seq, from, to }); }
+// One report for a locked guide, without touching what's on screen. Numbered below zero to tell them apart.
+const asked = new Map(); let askId = 0;
+const reportFor = range => new Promise(ok => { const id = --askId, [from, to] = bounds(range); asked.set(id, ok); Engine.send({ type: 'report', seq: id, from, to }); });
+function askReport() {
+  if (S.shared) { S.report = S.shared.reports[S.range]; paintBar(); paintBook(); return; }
+  const [from, to] = bounds(); S.from = from; S.to = to; Engine.send({ type: 'report', seq: ++seq, from, to });
+}
 function pickRoom(id) { S.room = id; S.alias = {}; S.birds = null; S.busy = 'Getting out the binoculars'; S.error = null; render('top'); Engine.send({ type: 'pick', room: id, since: S.since }); }
 function openSample(room) {
   const { show, mode, range, from, to } = S; S = blank(); Object.assign(S, { show, mode, range, from, to }); S.demo = true; S.wantRoom = room === undefined ? 0 : room; S.busy = 'Getting out the binoculars';
@@ -2041,17 +2054,148 @@ function setMode(mode) {
   else { S.reopen = room; const f = S.files; S.busy = 'Reading it again'; render('top'); Engine.send({ type: 'open', mode, db: f.db, wal: f.wal, contacts: f.contacts }); }
 }
 function eraseAll(note) {
-  Engine.stop(); S = blank(); seq++; S.erased = note || 'Everything is erased. The page has forgotten all of it.';
+  const was = S.shared; Engine.stop(); asked.clear(); S = blank(); seq++; S.erased = note || (was ? 'Locked again. The page has forgotten all of it.' : 'Everything is erased. The page has forgotten all of it.');
   document.querySelectorAll('dialog').forEach(d => d.remove()); hideTip(); render('top');
 }
 // Walk away for half an hour and the page clears itself.
 let idle = 0;
-const awake = () => { clearTimeout(idle); idle = setTimeout(() => { if (S.rooms && !S.demo) eraseAll('You were away for 30 minutes, so everything was erased.'); }, 30 * 6e4); };
+const awake = () => { clearTimeout(idle); idle = setTimeout(() => { if (S.rooms && !S.demo) eraseAll(S.shared ? 'You were away for 30 minutes, so the guide locked itself.' : 'You were away for 30 minutes, so everything was erased.'); }, 30 * 6e4); };
 ['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, awake, { passive: true, capture: true }));
+
+/* Locked guides: a finished guide, scrambled with a password, so friends can open it without a Messages file.
+ *
+ * What goes in: the counts behind one chat's guide, and the names as they're shown on screen.
+ * What never goes in: texts, quotes, phone numbers, emails, the contacts file, or your other chats.
+ *
+ * A locked guide may sit on a public website, where anyone can download it and guess at it for years. So the app picks the
+ * password itself. 16 random letters and numbers is far past what anyone can guess. A password a person made up isn't. */
+const LOCKED = JSON.parse($('locked').textContent);   // guides that came with this copy of the page, see guides/README.md
+const Lock = (() => {
+  const ABC = '23456789abcdefghjkmnpqrstuvwxyz', ROUNDS = 600000, PAD = 32768;   // no 0/o or 1/l/i to mix up
+  const pack = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); };
+  const unpack = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const rand = n => crypto.getRandomValues(new Uint8Array(n));
+  const clean = p => p.toLowerCase().replace(/[^a-z0-9]/g, '');
+  function password() {
+    let t = '';
+    // Throw away the high values, so every character is equally likely.
+    while (t.length < 16) for (const b of rand(32)) if (b < 248 && t.length < 16) t += ABC[b % 31];
+    return t.match(/.{4}/g).join('-');
+  }
+  async function key(pass, salt, use) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clean(pass)), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ROUNDS }, base, { name: 'AES-GCM', length: 256 }, false, [use]);
+  }
+  async function shut(guide, pass) {
+    const raw = new TextEncoder().encode(JSON.stringify(guide)), salt = rand(16), iv = rand(12);
+    // Padded with spaces, so the size of the file says little about the chat.
+    const full = new Uint8Array(Math.ceil(raw.length / PAD) * PAD).fill(32); full.set(raw);
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(pass, salt, 'encrypt'), full);
+    return { 'field-guide': 1, salt: pack(salt), iv: pack(iv), data: pack(new Uint8Array(data)) };
+  }
+  // Gives back the guide, or null if the password is wrong or the file was changed by even one letter.
+  async function open(box, pass) {
+    let g;
+    try { g = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unpack(box.iv) }, await key(pass, unpack(box.salt), 'decrypt'), unpack(box.data)))); } catch (e) { return null; }
+    const n = g.names.length;
+    return g.v === 1 && n > 1 && g.names.every(x => typeof x === 'string') && g.birds.length === n && g.birds.every(b => Object.hasOwn(Birds.LIST, b)) && Object.hasOwn(MODES, g.mode)
+      && SAVED.every(r => g.reports[r].people.length === n) ? g : null;
+  }
+  return { password, shut, open, isBox: b => !!b && b['field-guide'] === 1 && ['salt', 'iv', 'data'].every(k => typeof b[k] === 'string') };
+})();
+
+const SAVED = ['30', '182', '365', 'all'];
+const unnamed = () => S.names.map((_, i) => i).filter(i => !S.known[i] && !S.alias[i]);
+// Everything a locked guide holds. If it isn't listed here, it isn't in the file.
+async function snapshot(me) {
+  const blanks = unnamed(), room = theRoom();
+  const names = S.names.map((_, i) => i === 0 ? me : S.show === 'names' && blanks.includes(i) ? 'Unnamed ' + letter(blanks.indexOf(i)) : nm(i));
+  const title = room.group && room.title && S.show !== 'hidden' ? room.title : names.length === 2 ? names.join(' and ') : names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : '');
+  const mode = S.mode === 'receipts' ? 'gist' : S.mode, reports = {}, birds = S.birds.slice(), { first, last } = S;
+  for (const k of SAVED) {
+    const r = await reportFor(k);
+    reports[k] = { mode, from: r.from, to: r.to, total: r.total, before: r.before, first: r.first, last: r.last, reply: r.reply, weeks: r.weeks, streak: r.streak, busiest: r.busiest, activeDays: r.activeDays, planCount: r.planCount, vocab: r.vocab,
+      people: r.people.map((p, i) => ({ ...p, name: names[i] })), awards: r.awards.map(a => ({ ...a, quote: null })) };
+  }
+  return { v: 1, made: Date.now(), title, mode, names, birds, first, last, reports };
+}
+function openShared(g) {
+  Engine.stop(); seq++;
+  const range = g.reports['365'].total ? '365' : 'all';
+  S = Object.assign(blank(), { shared: g, view: 'book', mode: g.mode, names: g.names, known: g.names.map(() => true), birds: g.birds.slice(), first: g.first, last: g.last, room: 0,
+    rooms: [{ id: 0, title: g.title, group: true, people: [], size: g.names.length, count: g.reports.all.total }], range, report: g.reports[range] });
+  S.guess = newBallot(); awake(); render('top');
+}
+const saveFile = (blob, name) => { const u = URL.createObjectURL(blob), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+// The app runs in a frame that can't submit forms, so Enter is handled by hand.
+const onEnter = (el, f) => { el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); f(); } }); return el; };
+const shutter = box => h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×');
+
+/* For the person with the Messages file. */
+function lockDialog() {
+  const box = dialog('priv'), said = h('p', { class: 'note bad', role: 'alert', hidden: true }), blanks = S.show === 'names' ? unnamed().length : 0;
+  const me = h('input', { class: 'field', type: 'text', maxlength: 40, id: 'myname', placeholder: 'The name your friends know you by', autocomplete: 'off' });
+  const make = h('button', { class: 'btn go', type: 'button', onclick: async () => {
+    const name = me.value.trim(); if (!name) { put(said, 'Add your name first. You show up as "You" here, and your friends would all see "You" too.'); said.hidden = false; me.focus(); return; }
+    make.disabled = true; make.textContent = 'Locking'; said.hidden = true;
+    try { const pass = Lock.password(); done(await Lock.shut(await snapshot(name), pass), pass); }
+    catch (e) { make.disabled = false; make.textContent = 'Lock it'; put(said, 'That didn\'t work, and nothing was saved. Try the latest version of your browser.'); said.hidden = false; }
+  } }, 'Lock it');
+  const done = (file, pass) => {
+    const copy = h('button', { class: 'btn', type: 'button', onclick: async () => { copy.textContent = await copyText(pass) ? 'Copied' : 'Select it and copy by hand'; } }, 'Copy password');
+    const name = `guide-${iso(Date.now())}-${Lock.password().slice(0, 4)}.json`;
+    put(box, shutter(box), h('h2', { tabindex: -1 }, 'It\'s locked'), h('p', { css: { 'margin-top': '10px' } }, 'This is the only time you\'ll see this password. We can\'t look it up for you later.'),
+      h('p', { class: 'pass', id: 'pass' }, pass),
+      h('div', { class: 'row' }, h('button', { class: 'btn go', type: 'button', onclick: () => saveFile(new Blob([JSON.stringify(file)], { type: 'application/json' }), name) }, 'Save the locked file'), copy),
+      h('div', { class: 'how' },
+        h('div', {}, h('h3', {}, 'Send it (most private)'), h('p', {}, 'Text the file to your friends. They open this website, tap "Open a locked guide", pick the file and paste the password.')),
+        h('div', {}, h('h3', {}, 'Or put it on your website'), h('p', {}, 'Add the file to the "guides" folder in your GitHub repo. Friends then only need the link and the password. Anyone can download the locked file, but not open it.'))),
+      h('p', { class: 'note small' }, h('strong', {}, 'Keep the password off GitHub.'), ' Text it to the people you trust. Anyone who has both can open the guide, and you can\'t take it back once they have.'));
+    box.querySelector('h2').focus();
+  };
+  put(box, shutter(box), h('h2', {}, 'Let friends open this guide'), h('p', { css: { 'margin-top': '10px' } }, 'This saves a locked copy of this one guide. Friends open it on any phone or computer with a password. They don\'t need a Messages file.'),
+    h('div', { class: 'how' }, h('div', {}, h('h3', {}, 'What\'s in it'), h('p', {}, S.mode === 'numbers' ? 'Names as you see them now, birds, awards and all the counts.' : 'Names as you see them now, birds, awards, moods, slang and all the counts.')),
+      h('div', {}, h('h3', {}, 'What\'s not'), h('p', {}, 'No texts, no quotes, no phone numbers, none of your contacts file and nothing about your other chats.'))),
+    blanks > 0 && h('p', { class: 'note small' }, h('strong', {}, `${plural(blanks, 'person has', 'people have')} no name yet.`), ' Your friends will see "Unnamed A". To fix it, close this and click their bird.'),
+    h('label', { for: 'myname', css: { display: 'block', 'font-weight': 700, margin: '22px 0 8px' } }, 'Your name'), h('div', { class: 'row' }, onEnter(me, () => make.click()), make), said,
+    h('p', { class: 'small', css: { 'margin-top': '14px' } }, 'It\'s about your friends too, so check they\'re fine with it.'));
+  box.showModal(); me.focus();
+}
+
+/* For friends. */
+function unlockDialog(pickFile) {
+  const box = dialog('priv'), said = h('p', { class: 'note bad', role: 'alert', hidden: true }), own = !LOCKED.length || pickFile === true; let boxes = own ? [] : LOCKED;
+  const say = t => { put(said, t); said.hidden = false; };
+  const pass = h('input', { class: 'field', type: 'text', id: 'password', placeholder: 'xxxx-xxxx-xxxx-xxxx', maxlength: 60, autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' });
+  const picked = h('span', { class: 'small' }, 'It ends in .json');
+  const input = h('input', { type: 'file', id: 'lockedfile', hidden: true, onchange: async e => {
+    const x = e.target.files[0]; e.target.value = ''; if (!x) return;
+    let b = null; try { b = x.size < 5e6 ? JSON.parse(await x.text()) : null; } catch (err) { b = null; }
+    if (!Lock.isBox(b)) { boxes = []; say('That isn\'t a locked guide. Ask your friend for the file that starts with "guide" and ends in .json.'); return; }
+    boxes = [b]; picked.textContent = x.name; said.hidden = true; pass.focus();
+  } });
+  const open = h('button', { class: 'btn go', type: 'button', onclick: async () => {
+    if (!boxes.length) { say('Choose the locked file first.'); return; }
+    if (!pass.value.trim()) { say('Type or paste the password your friend sent you.'); pass.focus(); return; }
+    if (!(window.crypto && crypto.subtle)) { say('This browser can\'t unlock guides. Try the latest Safari, Chrome or Firefox.'); return; }
+    open.disabled = true; open.textContent = 'Unlocking'; said.hidden = true; let g = null;
+    for (const b of boxes) if (!g) g = await Lock.open(b, pass.value).catch(() => null);
+    if (!box.isConnected) return;
+    if (g) { box.close(); openShared(g); return; }
+    open.disabled = false; open.textContent = 'Open it'; say('That password doesn\'t open it. Check for a missing letter, or ask your friend if there\'s a newer one.'); pass.focus();
+  } }, 'Open it');
+  put(box, shutter(box), h('h2', {}, 'Open a locked guide'), h('p', { css: { 'margin-top': '10px' } }, own ? 'A friend made this guide and sent you a file and a password. You don\'t need your own Messages file.' : 'A friend made this guide and sent you the password. You don\'t need your own Messages file.'),
+    own && h('div', { class: 'row', css: { 'margin-top': '20px' } }, input, h('button', { class: 'btn', type: 'button', onclick: () => input.click() }, 'Choose the file'), picked),
+    h('label', { for: 'password', css: { display: 'block', 'font-weight': 700, margin: '22px 0 8px' } }, 'Password'), h('div', { class: 'row' }, onEnter(pass, () => open.click()), open), said,
+    h('p', { class: 'small', css: { 'margin-top': '14px' } }, 'It\'s unlocked right here on your device. The password isn\'t sent anywhere.'),
+    !own && h('button', { class: 'link', type: 'button', onclick: () => { box.close(); unlockDialog(true); } }, 'I have a file instead'));
+  box.showModal(); if (!own) pass.focus();
+}
 
 /* Cover, importer and safety page. */
 const LOCK = () => s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d: 'M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7zm2 0h4V5a2 2 0 0 0-4 0z', fill: 'currentColor' }));
-const go = view => { S.view = view; S.error = null; render('top'); };
+// Leaving a friend's guide to open your own chat starts from a blank page, so the two never mix.
+const go = view => { if (view === 'import' && S.shared) { S = blank(); seq++; } S.view = view; S.error = null; render('top'); };
 const topBar = () => h('div', { class: 'wrap top' }, h('button', { class: 'brand', type: 'button', onclick: () => go('home') }, 'Field guide'),
   h('div', { class: 'row' }, S.view !== 'safety' && h('button', { class: 'link', type: 'button', onclick: () => go('safety') }, 'How we keep it private'), S.report && S.view !== 'book' && h('button', { class: 'link', type: 'button', onclick: () => go('book') }, 'Back to the guide')));
 
@@ -2084,7 +2228,8 @@ function home() {
         h('div', { class: 'say' }, S.erased && h('p', { class: 'note', role: 'status' }, S.erased),
           h('p', { class: 'lead' }, 'Find out who starts the plans, who always says maybe, and who ducks out. Works for two people or up to 15.'),
           h('p', {}, h('strong', {}, 'This is for seeing your own iMessage group chat, so you need your own Messages file.'), ' The birds you see here are just a sample.'),
-          h('div', { class: 'row' }, h('button', { class: 'btn go', type: 'button', onclick: () => go('import') }, 'Use my own chat'), h('button', { class: 'btn', type: 'button', onclick: () => openSample() }, 'See the sample chat')),
+          LOCKED.length > 0 && h('div', { class: 'note', css: { margin: 0 } }, h('p', {}, h('strong', {}, 'Did a friend send you a password?'), ' Open the guide they made. It works on any phone, no Messages file needed.'), h('button', { class: 'btn go', type: 'button', css: { 'margin-top': '12px' }, onclick: unlockDialog }, 'Open a locked guide')),
+          h('div', { class: 'row' }, h('button', { class: LOCKED.length ? 'btn' : 'btn go', type: 'button', onclick: () => go('import') }, 'Use my own chat'), h('button', { class: 'btn', type: 'button', onclick: () => openSample() }, 'See the sample chat'), !LOCKED.length && !ONLINE && h('button', { class: 'link', type: 'button', onclick: unlockDialog }, 'Open a locked guide')),
           h('p', { class: 'small' }, h('strong', {}, 'Your texts stay on your computer.'), ' Your file is opened right here in your browser. It is never uploaded.', why('Everything runs inside your browser. This page is blocked from contacting any website, so it has no way to send your chats to us or anyone else.', true)))),
       coverWire(first)),
     h('section', { class: 'ochre page' }, h('div', { class: 'wrap' }, h('h2', {}, 'How to see your own chat'),
@@ -2130,7 +2275,8 @@ const STEPS = {
       h('li', {}, 'For names instead of numbers, go back and open the folder named ', h('code', {}, '31'), '. Drop in the file starting ', h('code', {}, '31bb7ba8'), ' too.', contactsWhy())),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Delete that backup after.'), ' An unencrypted backup is a full, readable copy of your phone. Once your guide is made, delete it or turn encryption back on.'),
       h('p', { class: 'small', css: { 'margin-top': '16px' } }, 'If you use iTunes instead, the folder is ', h('code', {}, '%APPDATA%\\Apple Computer\\MobileSync\\Backup'), '.'))],
-  phone: () => [h('div', {}, h('h3', {}, 'You\'ll need a computer for this part'), h('p', {}, 'Every iPhone keeps this file, but Apple doesn\'t let any app open it on the phone. A Mac that gets your texts is the easiest way. A Windows PC works too, using a backup.')),
+  phone: () => [!ONLINE && h('div', {}, h('h3', {}, 'Easiest: get it from a friend'), h('p', {}, 'If someone in the chat has a Mac, they can make the guide and send you a locked copy. It opens right here on your phone.'), h('button', { class: 'btn', type: 'button', css: { 'margin-top': '14px' }, onclick: unlockDialog }, 'Open a locked guide')),
+    h('div', {}, h('h3', {}, 'To make your own, you\'ll need a computer'), h('p', {}, 'Every iPhone keeps this file, but Apple doesn\'t let any app open it on the phone. A Mac that gets your texts is the easiest way. A Windows PC works too, using a backup.')),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Careful with apps that say otherwise.'), ' Anything that promises to read your iMessages straight from the phone is asking you to forward, screenshot or upload them.'))]
 };
 function takeFiles(list) {
@@ -2211,7 +2357,7 @@ const PROMISES = [
   ['Your chats never leave your computer', 'Your browser blocks this page from contacting any website. Your file is opened where it is, and there is no upload.', 'Once the page has loaded, turn off your wifi. Everything still works. Or run the live test below.'],
   ['Texts are read in a sealed room', 'A separate, walled-off part of the app opens the file. Only counts, names and slang from our own list are allowed out. Anything else is stopped at the door.', 'In Just the numbers, it never even asks the file for the words.'],
   ['Only the chat you pick is opened', 'The list of chats is built from names and counts. The words in every other chat stay unread.', 'Set a date limit too, and older texts are thrown away as they\'re read.'],
-  ['Nothing is saved', 'No cookies, no browser storage, no history. Close the tab and it\'s gone. Step away for 30 minutes and it clears itself.', 'Hit "Erase everything" any time in the privacy menu.'],
+  ['Nothing is saved', 'No cookies, no browser storage, no history. Close the tab and it\'s gone. Step away for 30 minutes and it clears itself. The only files it makes are ones you click to save.', 'Hit "Erase everything" any time in the privacy menu.'],
   ['No borrowed code', 'Most apps are built from hundreds of other people\'s packages, any of which can go bad. This one has none. No analytics, no ads, no AI service.', 'It\'s one readable file. Anyone can open it and check.'],
   ['Your file can\'t be changed', 'The app gets read-only access to the copy you dropped in, and it can\'t see any other file.', 'You\'re working from a copy anyway, so the original stays put.']
 ];
@@ -2221,6 +2367,7 @@ const LIMITS = [
   ...(ONLINE ? [['The site around this page', 'It\'s hosted on claude.ai. This app doesn\'t hand it your chat, but comments left on the page are saved there and can include the part of the page they point to. So don\'t comment on your own guide.']] : []),
   ['The copy you made', 'That chat.db on your Desktop is your whole text history. Delete it and empty the Trash when you\'re done.'],
   ['Screenshots', 'Once a page is in the group chat, it\'s out there. Switch names to initials or hidden first.'],
+  ...(ONLINE ? [] : [['Who you give the password to', 'A locked guide opens for anyone with the file and the password, and you can\'t take it back. It holds names and counts, never texts or phone numbers.']]),
   ['Your friends didn\'t sign up', 'They\'re in your chat, but they never picked a privacy setting. Be kind, and ask before you post it anywhere public.'],
   ['No outside audit yet', 'We tested this hard ourselves, but no independent security firm has reviewed it. We\'ll say so here when that changes.'],
   ['Mood is a guess', 'It scores words and emoji. It can\'t hear sarcasm, so don\'t start a fight over it.']
@@ -2278,6 +2425,7 @@ async function leakTest(list, btn) {
 
 /* The guide itself. */
 const TABS = [['flock', 'The flock'], ['super', 'Superlatives'], ['mood', 'Songs and squawks'], ['pond', 'Who flocks together'], ['when', 'When you text'], ['vocab', 'Common calls'], ['cards', 'Field notes'], ['shared', 'Shared chats']];
+const tabs = () => TABS.filter(t => !(S.shared && t[0] === 'shared'));
 const present = () => S.report.people.filter(p => p.msgs > 0);
 const wonBy = i => S.report.awards.filter(a => a.rows && a.rows[0].who === i).sort((a, b) => AWARD_ORDER.indexOf(a.id) - AWARD_ORDER.indexOf(b.id));
 const rangeWords = () => ({ 30: 'the past 30 days', 182: 'the past 6 months', 365: 'the past year', all: 'all time' })[S.range] || `${day(S.from)} to ${day(S.to)}`;
@@ -2292,6 +2440,7 @@ function paint(el, kids) {
 function book() {
   setTimeout(() => { paintBar(); paintBook(); }, 0);
   return [h('div', { class: 'paper' }, topBar()), S.demo && h('div', { class: 'pine' }, h('p', { class: 'wrap small', css: { 'padding-block': '9px', 'max-width': '1240px' } }, 'This is a sample. Everyone here is made up. To see your own iMessage chat, you need your own Messages file.')),
+    S.shared && h('div', { class: 'pine' }, h('p', { class: 'wrap small', id: 'snap', css: { 'padding-block': '9px', 'max-width': '1240px' } }, `Made by ${S.names[0]} on ${day(S.shared.made)}. It's a snapshot, so newer texts aren't in it.`)),
     h('div', { id: 'numbers' }), h('div', { id: 'bar' }), h('div', { id: 'book' })];
 }
 // Shown while anyone in this chat is still a phone number.
@@ -2308,12 +2457,12 @@ function paintBar() {
   const rooms = S.rooms.filter(r => !r.tooBig);
   paint(bar, [h('div', { class: 'wrap' },
     h('select', { class: 'pickchat', 'aria-label': 'Chat', 'data-k': 'chat', onchange: e => pickRoom(Number(e.target.value)) }, S.rooms.map((r, k) => !r.tooBig && h('option', { value: r.id, selected: r.id === S.room }, roomName(r, k)))),
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'Dates' }, RANGES.map(([k, t]) => h('button', { type: 'button', 'data-k': 'r' + k, 'aria-pressed': String(S.range === k), onclick: () => { S.range = k; if (k === 'custom') paintBar(); else askReport(); } }, t))),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Dates' }, RANGES.filter(r => !(S.shared && r[0] === 'custom')).map(([k, t]) => h('button', { type: 'button', 'data-k': 'r' + k, 'aria-pressed': String(S.range === k), onclick: () => { S.range = k; if (k === 'custom') paintBar(); else askReport(); } }, t))),
     S.range === 'custom' && h('div', { class: 'dates' }, ['from', 'to'].map(w => h('input', { type: 'date', class: 'field', 'data-k': w, 'aria-label': w === 'from' ? 'From date' : 'To date', value: iso(S[w]), min: iso(S.first), max: iso(Date.now()),
       onchange: e => { const t = new Date(e.target.value + (w === 'from' ? 'T00:00:00' : 'T23:59:59')).getTime(); if (!t) return; S[w] = t; if (S.from > S.to) { if (w === 'from') S.to = t + DAY - 1; else S.from = t - DAY + 1000; } askReport(); } }))),
     h('select', { class: 'field', 'aria-label': 'How names are shown', 'data-k': 'names', onchange: e => { S.show = e.target.value; paintBar(); paintBook(); } }, [['names', 'Names shown'], ['initials', 'Initials only'], ['hidden', 'Names hidden']].map(([v, t]) => h('option', { value: v, selected: S.show === v }, t))),
-    h('button', { class: 'lockpill', type: 'button', 'data-k': 'priv', onclick: privacyDialog }, LOCK(), MODES[S.mode].name)),
-    h('nav', { class: 'wrap', 'aria-label': 'Sections' }, h('div', { class: 'tabs', css: { width: '100%' } }, TABS.map(([id, t]) => h('a', { href: '#' + id, onclick: e => { e.preventDefault(); goTo(id); } }, t))))]);
+    S.shared ? h('button', { class: 'lockpill', type: 'button', 'data-k': 'priv', onclick: () => eraseAll() }, LOCK(), 'Lock it again') : h('button', { class: 'lockpill', type: 'button', 'data-k': 'priv', onclick: privacyDialog }, LOCK(), MODES[S.mode].name)),
+    h('nav', { class: 'wrap', 'aria-label': 'Sections' }, h('div', { class: 'tabs', css: { width: '100%' } }, tabs().map(([id, t]) => h('a', { href: '#' + id, onclick: e => { e.preventDefault(); goTo(id); } }, t))))]);
 }
 const section = (id, cls, ...kids) => h('section', { id, class: cls + ' page' }, h('div', { class: 'wrap' }, kids));
 function paintBook() {
@@ -2323,7 +2472,7 @@ function paintBook() {
   if (S.who !== null && !S.report.people[S.who].msgs) S.who = null;
   S.guess = S.guess || newBallot();
   const order = ballotOrder(); if (!order.includes(S.guess.at)) S.guess.at = order[0];
-  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), vocabPage(), h('section', { id: 'cards', class: 'paper page' }), h('section', { id: 'shared', class: 'moss page' }), endPage()]);
+  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), vocabPage(), h('section', { id: 'cards', class: 'paper page' }), !S.shared && h('section', { id: 'shared', class: 'moss page' }), endPage()]);
   paintSuper(); paintPond(); paintWhen(); paintCards(); paintShared();
 }
 
@@ -2343,7 +2492,7 @@ function flockPage() {
   return section('flock', 'sky', h('div', { class: 'flocktop' },
     h('div', {}, h('h1', { tabindex: -1, id: 'title' }, roomName(room, k)),
       h('p', { class: 'lead' }, `${plural(n, 'person', 'people')}, ${rangeWords()}. Tap a bird for the full story.`),
-      h('div', { class: 'row', css: { 'margin-top': '22px' } }, h('button', { class: 'btn go', type: 'button', onclick: shareDialog }, 'Make a picture to share'))),
+      h('div', { class: 'row', css: { 'margin-top': '22px' } }, h('button', { class: 'btn go', type: 'button', onclick: shareDialog }, 'Make a picture to share'), !S.demo && !S.shared && !ONLINE && h('button', { class: 'btn', type: 'button', onclick: lockDialog }, 'Let friends open it'))),
     h('dl', { class: 'facts' }, facts.map(([v, t]) => h('div', {}, h('dt', {}, t), h('dd', {}, v))))),
     h('div', { class: 'grid flock', css: { '--cols': cols } }, R.people.map((p, at) => {
       const w = p.msgs ? wonBy(p.i)[0] : null;
@@ -2365,7 +2514,7 @@ function profile(i) {
       words && p.slang.length > 0 && h('p', { css: { 'margin-top': '18px' } }, h('strong', {}, 'Says a lot: '), p.slang.slice(0, 4).map(x => '"' + x[0] + '"').join(', '), speaks[1] > 4 && `. Speaks fluent ${speaks[0]}.`),
       words && p.emoji.length > 0 && h('p', {}, h('strong', {}, 'Top emoji: '), p.emoji.map(x => x[0]).join(' ')),
       h('div', { class: 'row', css: { 'margin-top': '18px' } }, h('button', { class: 'btn', type: 'button', onclick: () => { nextBird(i); draw(); paintBook(); box.querySelector('.btn').focus(); } }, 'Pick another bird')),
-      i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
+      i > 0 && !S.shared && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
   };
   draw(); box.showModal();
 }
@@ -2417,11 +2566,11 @@ function paintSuper() {
       const w = award(x).rows[0].who, shown = G.all || G.picks[x] !== undefined;
       return h('li', {}, h('button', { type: 'button', 'data-k': 'wall' + x, 'aria-current': x === id ? 'true' : null, onclick: () => { G.at = x; paintSuper(); const t = el.getBoundingClientRect(); if (t.top < -200) goTo('super'); } }, shown ? birdOf(w) : h('i', { 'aria-hidden': 'true' }, '?'), h('span', {}, h('b', {}, AWARDS[x].title), shown ? nm(w) : 'Not opened yet')));
     })),
-    locked > 0 && h('p', { class: 'small', css: { 'margin-top': '22px' } }, `${locked} more awards need the words, like who says maybe and who cancels. `, h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'))));
+    locked > 0 && !S.shared && h('p', { class: 'small', css: { 'margin-top': '22px' } }, `${locked} more awards need the words, like who says maybe and who cancels. `, h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'))));
 }
 
 /* ---------- mood ---------- */
-const lockedNote = what => h('div', { class: 'note' }, h('p', {}, `You picked Just the numbers, so the words were never opened and there's no ${what}.`), h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'));
+const lockedNote = what => S.shared ? h('div', { class: 'note' }, h('p', {}, `${S.names[0]} made this from just the numbers. The words were never opened, so there's no ${what}.`)) : h('div', { class: 'note' }, h('p', {}, `You picked Just the numbers, so the words were never opened and there's no ${what}.`), h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'));
 function moodPage() {
   const head = h('div', { class: 'head' }, h('div', {}, h('h2', {}, S.report.mode === 'numbers' ? 'Songs and squawks' : 'Who sings and who squawks', why('Each text gets a small score from its words and emoji. Slang counts: "you ate that" is good, "mid" is bad. Plain texts like "ok, on my way" count as neither. Sarcasm can fool it, and anything about illness, loss or a crisis is left out.')), S.report.mode !== 'numbers' && h('p', { class: 'lead' }, moodLine())));
   return section('mood', 'moss', head, S.report.mode === 'numbers' ? lockedNote('mood score') : moodBars(present().slice().sort((a, b) => b.mood - a.mood)));
@@ -2429,7 +2578,7 @@ function moodPage() {
 function moodLine() {
   const ps = present().filter(p => p.msgs >= 20); if (ps.length < 2) return 'Share of texts that read as happy or grumpy. The rest are neither.';
   const T = S.report.total, pos = ps.reduce((x, p) => x + p.posN, 0) / T, neg = ps.reduce((x, p) => x + p.negN, 0) / T, up = ps.slice().sort((a, b) => b.pos - a.pos)[0], dn = ps.slice().sort((a, b) => b.neg - a.neg)[0];
-  return `${nm(up.i)} ${up.i ? 'has' : 'have'} the most happy texts and ${nm(dn.i)} ${dn.i ? 'has' : 'have'} the most grumpy ones. As a group you run ${pct(pos)} happy and ${pct(neg)} grumpy.`;
+  return `${nm(up.i)} ${isYou(up.i) ? 'have' : 'has'} the most happy texts and ${nm(dn.i)} ${isYou(dn.i) ? 'have' : 'has'} the most grumpy ones. As a group you run ${pct(pos)} happy and ${pct(neg)} grumpy.`;
 }
 
 /* ---------- who flocks together ---------- */
@@ -2438,7 +2587,7 @@ function paintPond() {
   if (ids.length < 2) { paint(el, h('div', { class: 'wrap' }, h('h2', {}, 'Who flocks together'), h('p', { class: 'lead' }, 'Only one person texted in these dates, so it\'s a flock of one.'))); return; }
   if (ids.length === 2) {
     const [a, b] = ids, A = R.people[a], B = R.people[b], hi = A.share >= B.share ? A : B, tie = Math.abs(A.share - B.share) < .03;
-    paint(el, h('div', { class: 'wrap pond' }, branch(a, b, A.share), h('div', {}, h('h2', {}, 'Who carries it'), h('p', { class: 'lead' }, tie ? 'Dead even. You two are weirdly balanced.' : `${nm(hi.i)} ${hi.i ? 'sends' : 'send'} ${pct(hi.share)} of the texts.`),
+    paint(el, h('div', { class: 'wrap pond' }, branch(a, b, A.share), h('div', {}, h('h2', {}, 'Who carries it'), h('p', { class: 'lead' }, tie ? 'Dead even. You two are weirdly balanced.' : `${nm(hi.i)} ${isYou(hi.i) ? 'send' : 'sends'} ${pct(hi.share)} of the texts.`),
       h('ul', { class: 'pairs', css: { 'margin-top': '20px' } }, [['Starts the conversation', A.starts, B.starts, num], ['Usual time to reply', A.reply, B.reply, wait], ['Double texts', A.doubles, B.doubles, num], ['Gets the laughs', A.laughs, B.laughs, num]].map(([t, x, y, f]) => h('li', {}, t, h('b', {}, `${nm(a)} ${f(x)}, ${nm(b)} ${f(y)}`)))))));
     return;
   }
@@ -2450,7 +2599,7 @@ function paintPond() {
   paint(el, h('div', { class: 'wrap pond' }, pondMap(ids, M, sel, i => { S.seat = i; paintPond(); }),
     h('div', {}, h('h2', {}, 'Who flocks together', why('People who answer each other most sit side by side. A line is a reply: one person texting within 30 minutes of the other, plus reactions. Thicker means more. In a big chat, only the strongest links show until you tap someone.')),
       sel === null ? [h('p', { class: 'lead' }, `${nm(pairs[0][0])} and ${nm(pairs[0][1])} are inseparable. Tap a bird to see who it answers.`), h('h3', { css: { 'margin-top': '24px' } }, 'Closest pairs'), h('ul', { class: 'pairs' }, pairs.slice(0, 5).map(([i, j, v]) => h('li', {}, `${nm(i)} and ${nm(j)}`, h('b', {}, plural(v, 'reply', 'replies')))))]
-        : [h('p', { class: 'lead' }, `${nm(sel)} mostly ${sel ? 'answers' : 'answer'} ${nm(mine[0][0])}. ${nm(fan)} ${fan ? 'pays' : 'pay'} the most attention to ${sel ? nm(sel) : 'you'}.`), h('h3', { css: { 'margin-top': '24px' } }, `Who ${nm(sel)} ${sel ? 'replies' : 'reply'} to`), h('ul', { class: 'pairs' }, mine.slice(0, 7).map(([j, v]) => h('li', {}, nm(j), h('b', {}, num(v))))), h('button', { class: 'link', type: 'button', onclick: () => { S.seat = null; paintPond(); } }, 'Show everyone')])));
+        : [h('p', { class: 'lead' }, `${nm(sel)} mostly ${isYou(sel) ? 'answer' : 'answers'} ${nm(mine[0][0])}. ${nm(fan)} ${isYou(fan) ? 'pay' : 'pays'} the most attention to ${isYou(sel) ? 'you' : nm(sel)}.`), h('h3', { css: { 'margin-top': '24px' } }, `Who ${nm(sel)} ${isYou(sel) ? 'reply' : 'replies'} to`), h('ul', { class: 'pairs' }, mine.slice(0, 7).map(([j, v]) => h('li', {}, nm(j), h('b', {}, num(v))))), h('button', { class: 'link', type: 'button', onclick: () => { S.seat = null; paintPond(); } }, 'Show everyone')])));
 }
 
 /* ---------- when ---------- */
@@ -2461,7 +2610,7 @@ function paintWhen() {
   paint(el, h('div', { class: 'wrap' }, h('div', { class: 'head', css: { 'margin-bottom': '18px' } }, h('div', {}, h('h2', {}, 'When you text'), h('p', { class: 'lead' }, `The chat peaks around ${hour(peak)}. Pick someone to see how much of it is them.`))),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Highlight a person' }, chip(null, 'Everyone'), ps.map(p => chip(p.i, nm(p.i)))),
     timeline(R.weeks, S.who),
-    h('h3', { class: 'sub' }, 'Hour by hour', why('Brighter means more texts in that hour. Each row is shaded on its own scale, so a quiet person\'s pattern still shows. Times are in your time zone.')), bellSchedule(ps)));
+    h('h3', { class: 'sub' }, 'Hour by hour', why('Brighter means more texts in that hour. Each row is shaded on its own scale, so a quiet person\'s pattern still shows. Times are from the computer that made the guide.')), bellSchedule(ps)));
 }
 
 /* ---------- common calls ---------- */
@@ -2516,8 +2665,8 @@ function paintShared() {
     h('div', { class: 'scroll', tabindex: 0, role: 'region', 'aria-label': 'Shared group chats table' }, h('table', { class: 'dots' }, h('thead', {}, h('tr', {}, h('th'), used.map(i => h('th', { scope: 'col' }, h('button', { type: 'button', onclick: () => { if (O.groups[i].id !== S.room) pickRoom(O.groups[i].id); } }, title(i)))), h('th', { scope: 'col' }, 'Total'))),
       h('tbody', {}, here.map((p, k) => h('tr', {}, h('th', { scope: 'row' }, outsider(p.name, k)), used.map(i => h('td', {}, h('i', { class: p.groups.includes(i) ? '' : 'no', role: 'img', 'aria-label': p.groups.includes(i) ? 'Yes' : 'No' }))), h('td', { class: 'sum' }, num(p.groups.length)))))))));
 }
-const endPage = () => section('end', 'pine', h('h2', {}, S.demo ? 'Now do your own chat' : 'All done?'), h('p', { class: 'lead' }, S.demo ? 'Bring your own Messages file. It comes from a Mac that gets your iMessages, or an iPhone backup on a PC.' : 'Erase everything here, then delete the copy of chat.db from your Desktop and empty the Trash.'),
-  h('div', { class: 'row', css: { 'margin-top': '26px' } }, S.demo ? h('button', { class: 'btn go', type: 'button', onclick: () => { const m = S.mode; Engine.stop(); S = blank(); S.mode = m; go('import'); } }, 'Use my own chat') : [h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Erase everything'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Pick another chat')]));
+const endPage = () => section('end', 'pine', h('h2', {}, S.demo ? 'Now do your own chat' : 'All done?'), h('p', { class: 'lead' }, S.shared ? 'Closing the tab locks it too. You\'ll need the password to open it again.' : S.demo ? 'Bring your own Messages file. It comes from a Mac that gets your iMessages, or an iPhone backup on a PC.' : 'Erase everything here, then delete the copy of chat.db from your Desktop and empty the Trash.'),
+  h('div', { class: 'row', css: { 'margin-top': '26px' } }, S.shared ? h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Lock it again') : S.demo ? h('button', { class: 'btn go', type: 'button', onclick: () => { const m = S.mode; Engine.stop(); S = blank(); S.mode = m; go('import'); } }, 'Use my own chat') : [h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Erase everything'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Pick another chat')]));
 
 /* ---------- dialogs ---------- */
 function privacyDialog() {
@@ -2554,7 +2703,7 @@ async function shareDialog() {
   const draw = async () => { canvas = await sharePage(); put(spot, h('img', { src: canvas.toDataURL('image/png'), alt: 'Six friends drawn as birds on a wire, with the award each one won' })); };
   put(box, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), spot,
     h('div', { class: 'row', css: { 'justify-content': 'center', 'margin-top': '16px' } }, h('select', { class: 'field', 'aria-label': 'How names are shown', onchange: e => { S.show = e.target.value; paintBar(); paintBook(); draw(); } }, [['names', 'Names shown'], ['initials', 'Initials only'], ['hidden', 'Names hidden']].map(([v, t]) => h('option', { value: v, selected: S.show === v }, t))),
-      !ONLINE && h('button', { class: 'btn go', type: 'button', onclick: () => canvas && canvas.toBlob(b => { const u = URL.createObjectURL(b); const a = h('a', { href: u, download: 'field-guide.png' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }) }, 'Save picture')),
+      !ONLINE && h('button', { class: 'btn go', type: 'button', onclick: () => canvas && canvas.toBlob(b => saveFile(b, 'field-guide.png')) }, 'Save picture')),
     h('p', { class: 'small', css: { margin: '12px auto 0' } }, (ONLINE ? 'Right-click or press and hold the picture to save it. ' : '') + 'It only has what you see here. No quotes, no hidden data.'));
   box.showModal(); await draw();
 }

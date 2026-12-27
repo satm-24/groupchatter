@@ -1,6 +1,7 @@
 /* Cover, importer and safety page. */
 const LOCK = () => s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d: 'M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7zm2 0h4V5a2 2 0 0 0-4 0z', fill: 'currentColor' }));
-const go = view => { S.view = view; S.error = null; render('top'); };
+// Leaving a friend's guide to open your own chat starts from a blank page, so the two never mix.
+const go = view => { if (view === 'import' && S.shared) { S = blank(); seq++; } S.view = view; S.error = null; render('top'); };
 const topBar = () => h('div', { class: 'wrap top' }, h('button', { class: 'brand', type: 'button', onclick: () => go('home') }, 'Field guide'),
   h('div', { class: 'row' }, S.view !== 'safety' && h('button', { class: 'link', type: 'button', onclick: () => go('safety') }, 'How we keep it private'), S.report && S.view !== 'book' && h('button', { class: 'link', type: 'button', onclick: () => go('book') }, 'Back to the guide')));
 
@@ -33,7 +34,8 @@ function home() {
         h('div', { class: 'say' }, S.erased && h('p', { class: 'note', role: 'status' }, S.erased),
           h('p', { class: 'lead' }, 'Find out who starts the plans, who always says maybe, and who ducks out. Works for two people or up to 15.'),
           h('p', {}, h('strong', {}, 'This is for seeing your own iMessage group chat, so you need your own Messages file.'), ' The birds you see here are just a sample.'),
-          h('div', { class: 'row' }, h('button', { class: 'btn go', type: 'button', onclick: () => go('import') }, 'Use my own chat'), h('button', { class: 'btn', type: 'button', onclick: () => openSample() }, 'See the sample chat')),
+          LOCKED.length > 0 && h('div', { class: 'note', css: { margin: 0 } }, h('p', {}, h('strong', {}, 'Did a friend send you a password?'), ' Open the guide they made. It works on any phone, no Messages file needed.'), h('button', { class: 'btn go', type: 'button', css: { 'margin-top': '12px' }, onclick: unlockDialog }, 'Open a locked guide')),
+          h('div', { class: 'row' }, h('button', { class: LOCKED.length ? 'btn' : 'btn go', type: 'button', onclick: () => go('import') }, 'Use my own chat'), h('button', { class: 'btn', type: 'button', onclick: () => openSample() }, 'See the sample chat'), !LOCKED.length && !ONLINE && h('button', { class: 'link', type: 'button', onclick: unlockDialog }, 'Open a locked guide')),
           h('p', { class: 'small' }, h('strong', {}, 'Your texts stay on your computer.'), ' Your file is opened right here in your browser. It is never uploaded.', why('Everything runs inside your browser. This page is blocked from contacting any website, so it has no way to send your chats to us or anyone else.', true)))),
       coverWire(first)),
     h('section', { class: 'ochre page' }, h('div', { class: 'wrap' }, h('h2', {}, 'How to see your own chat'),
@@ -79,7 +81,8 @@ const STEPS = {
       h('li', {}, 'For names instead of numbers, go back and open the folder named ', h('code', {}, '31'), '. Drop in the file starting ', h('code', {}, '31bb7ba8'), ' too.', contactsWhy())),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Delete that backup after.'), ' An unencrypted backup is a full, readable copy of your phone. Once your guide is made, delete it or turn encryption back on.'),
       h('p', { class: 'small', css: { 'margin-top': '16px' } }, 'If you use iTunes instead, the folder is ', h('code', {}, '%APPDATA%\\Apple Computer\\MobileSync\\Backup'), '.'))],
-  phone: () => [h('div', {}, h('h3', {}, 'You\'ll need a computer for this part'), h('p', {}, 'Every iPhone keeps this file, but Apple doesn\'t let any app open it on the phone. A Mac that gets your texts is the easiest way. A Windows PC works too, using a backup.')),
+  phone: () => [!ONLINE && h('div', {}, h('h3', {}, 'Easiest: get it from a friend'), h('p', {}, 'If someone in the chat has a Mac, they can make the guide and send you a locked copy. It opens right here on your phone.'), h('button', { class: 'btn', type: 'button', css: { 'margin-top': '14px' }, onclick: unlockDialog }, 'Open a locked guide')),
+    h('div', {}, h('h3', {}, 'To make your own, you\'ll need a computer'), h('p', {}, 'Every iPhone keeps this file, but Apple doesn\'t let any app open it on the phone. A Mac that gets your texts is the easiest way. A Windows PC works too, using a backup.')),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Careful with apps that say otherwise.'), ' Anything that promises to read your iMessages straight from the phone is asking you to forward, screenshot or upload them.'))]
 };
 function takeFiles(list) {
@@ -160,7 +163,7 @@ const PROMISES = [
   ['Your chats never leave your computer', 'Your browser blocks this page from contacting any website. Your file is opened where it is, and there is no upload.', 'Once the page has loaded, turn off your wifi. Everything still works. Or run the live test below.'],
   ['Texts are read in a sealed room', 'A separate, walled-off part of the app opens the file. Only counts, names and slang from our own list are allowed out. Anything else is stopped at the door.', 'In Just the numbers, it never even asks the file for the words.'],
   ['Only the chat you pick is opened', 'The list of chats is built from names and counts. The words in every other chat stay unread.', 'Set a date limit too, and older texts are thrown away as they\'re read.'],
-  ['Nothing is saved', 'No cookies, no browser storage, no history. Close the tab and it\'s gone. Step away for 30 minutes and it clears itself.', 'Hit "Erase everything" any time in the privacy menu.'],
+  ['Nothing is saved', 'No cookies, no browser storage, no history. Close the tab and it\'s gone. Step away for 30 minutes and it clears itself. The only files it makes are ones you click to save.', 'Hit "Erase everything" any time in the privacy menu.'],
   ['No borrowed code', 'Most apps are built from hundreds of other people\'s packages, any of which can go bad. This one has none. No analytics, no ads, no AI service.', 'It\'s one readable file. Anyone can open it and check.'],
   ['Your file can\'t be changed', 'The app gets read-only access to the copy you dropped in, and it can\'t see any other file.', 'You\'re working from a copy anyway, so the original stays put.']
 ];
@@ -170,6 +173,7 @@ const LIMITS = [
   ...(ONLINE ? [['The site around this page', 'It\'s hosted on claude.ai. This app doesn\'t hand it your chat, but comments left on the page are saved there and can include the part of the page they point to. So don\'t comment on your own guide.']] : []),
   ['The copy you made', 'That chat.db on your Desktop is your whole text history. Delete it and empty the Trash when you\'re done.'],
   ['Screenshots', 'Once a page is in the group chat, it\'s out there. Switch names to initials or hidden first.'],
+  ...(ONLINE ? [] : [['Who you give the password to', 'A locked guide opens for anyone with the file and the password, and you can\'t take it back. It holds names and counts, never texts or phone numbers.']]),
   ['Your friends didn\'t sign up', 'They\'re in your chat, but they never picked a privacy setting. Be kind, and ask before you post it anywhere public.'],
   ['No outside audit yet', 'We tested this hard ourselves, but no independent security firm has reviewed it. We\'ll say so here when that changes.'],
   ['Mood is a guess', 'It scores words and emoji. It can\'t hear sarcasm, so don\'t start a fight over it.']

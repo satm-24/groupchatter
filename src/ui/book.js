@@ -1,5 +1,6 @@
 /* The guide itself. */
 const TABS = [['flock', 'The flock'], ['super', 'Superlatives'], ['mood', 'Songs and squawks'], ['pond', 'Who flocks together'], ['when', 'When you text'], ['vocab', 'Common calls'], ['cards', 'Field notes'], ['shared', 'Shared chats']];
+const tabs = () => TABS.filter(t => !(S.shared && t[0] === 'shared'));
 const present = () => S.report.people.filter(p => p.msgs > 0);
 const wonBy = i => S.report.awards.filter(a => a.rows && a.rows[0].who === i).sort((a, b) => AWARD_ORDER.indexOf(a.id) - AWARD_ORDER.indexOf(b.id));
 const rangeWords = () => ({ 30: 'the past 30 days', 182: 'the past 6 months', 365: 'the past year', all: 'all time' })[S.range] || `${day(S.from)} to ${day(S.to)}`;
@@ -14,6 +15,7 @@ function paint(el, kids) {
 function book() {
   setTimeout(() => { paintBar(); paintBook(); }, 0);
   return [h('div', { class: 'paper' }, topBar()), S.demo && h('div', { class: 'pine' }, h('p', { class: 'wrap small', css: { 'padding-block': '9px', 'max-width': '1240px' } }, 'This is a sample. Everyone here is made up. To see your own iMessage chat, you need your own Messages file.')),
+    S.shared && h('div', { class: 'pine' }, h('p', { class: 'wrap small', id: 'snap', css: { 'padding-block': '9px', 'max-width': '1240px' } }, `Made by ${S.names[0]} on ${day(S.shared.made)}. It's a snapshot, so newer texts aren't in it.`)),
     h('div', { id: 'numbers' }), h('div', { id: 'bar' }), h('div', { id: 'book' })];
 }
 // Shown while anyone in this chat is still a phone number.
@@ -30,12 +32,12 @@ function paintBar() {
   const rooms = S.rooms.filter(r => !r.tooBig);
   paint(bar, [h('div', { class: 'wrap' },
     h('select', { class: 'pickchat', 'aria-label': 'Chat', 'data-k': 'chat', onchange: e => pickRoom(Number(e.target.value)) }, S.rooms.map((r, k) => !r.tooBig && h('option', { value: r.id, selected: r.id === S.room }, roomName(r, k)))),
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'Dates' }, RANGES.map(([k, t]) => h('button', { type: 'button', 'data-k': 'r' + k, 'aria-pressed': String(S.range === k), onclick: () => { S.range = k; if (k === 'custom') paintBar(); else askReport(); } }, t))),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Dates' }, RANGES.filter(r => !(S.shared && r[0] === 'custom')).map(([k, t]) => h('button', { type: 'button', 'data-k': 'r' + k, 'aria-pressed': String(S.range === k), onclick: () => { S.range = k; if (k === 'custom') paintBar(); else askReport(); } }, t))),
     S.range === 'custom' && h('div', { class: 'dates' }, ['from', 'to'].map(w => h('input', { type: 'date', class: 'field', 'data-k': w, 'aria-label': w === 'from' ? 'From date' : 'To date', value: iso(S[w]), min: iso(S.first), max: iso(Date.now()),
       onchange: e => { const t = new Date(e.target.value + (w === 'from' ? 'T00:00:00' : 'T23:59:59')).getTime(); if (!t) return; S[w] = t; if (S.from > S.to) { if (w === 'from') S.to = t + DAY - 1; else S.from = t - DAY + 1000; } askReport(); } }))),
     h('select', { class: 'field', 'aria-label': 'How names are shown', 'data-k': 'names', onchange: e => { S.show = e.target.value; paintBar(); paintBook(); } }, [['names', 'Names shown'], ['initials', 'Initials only'], ['hidden', 'Names hidden']].map(([v, t]) => h('option', { value: v, selected: S.show === v }, t))),
-    h('button', { class: 'lockpill', type: 'button', 'data-k': 'priv', onclick: privacyDialog }, LOCK(), MODES[S.mode].name)),
-    h('nav', { class: 'wrap', 'aria-label': 'Sections' }, h('div', { class: 'tabs', css: { width: '100%' } }, TABS.map(([id, t]) => h('a', { href: '#' + id, onclick: e => { e.preventDefault(); goTo(id); } }, t))))]);
+    S.shared ? h('button', { class: 'lockpill', type: 'button', 'data-k': 'priv', onclick: () => eraseAll() }, LOCK(), 'Lock it again') : h('button', { class: 'lockpill', type: 'button', 'data-k': 'priv', onclick: privacyDialog }, LOCK(), MODES[S.mode].name)),
+    h('nav', { class: 'wrap', 'aria-label': 'Sections' }, h('div', { class: 'tabs', css: { width: '100%' } }, tabs().map(([id, t]) => h('a', { href: '#' + id, onclick: e => { e.preventDefault(); goTo(id); } }, t))))]);
 }
 const section = (id, cls, ...kids) => h('section', { id, class: cls + ' page' }, h('div', { class: 'wrap' }, kids));
 function paintBook() {
@@ -45,7 +47,7 @@ function paintBook() {
   if (S.who !== null && !S.report.people[S.who].msgs) S.who = null;
   S.guess = S.guess || newBallot();
   const order = ballotOrder(); if (!order.includes(S.guess.at)) S.guess.at = order[0];
-  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), vocabPage(), h('section', { id: 'cards', class: 'paper page' }), h('section', { id: 'shared', class: 'moss page' }), endPage()]);
+  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), vocabPage(), h('section', { id: 'cards', class: 'paper page' }), !S.shared && h('section', { id: 'shared', class: 'moss page' }), endPage()]);
   paintSuper(); paintPond(); paintWhen(); paintCards(); paintShared();
 }
 
@@ -65,7 +67,7 @@ function flockPage() {
   return section('flock', 'sky', h('div', { class: 'flocktop' },
     h('div', {}, h('h1', { tabindex: -1, id: 'title' }, roomName(room, k)),
       h('p', { class: 'lead' }, `${plural(n, 'person', 'people')}, ${rangeWords()}. Tap a bird for the full story.`),
-      h('div', { class: 'row', css: { 'margin-top': '22px' } }, h('button', { class: 'btn go', type: 'button', onclick: shareDialog }, 'Make a picture to share'))),
+      h('div', { class: 'row', css: { 'margin-top': '22px' } }, h('button', { class: 'btn go', type: 'button', onclick: shareDialog }, 'Make a picture to share'), !S.demo && !S.shared && !ONLINE && h('button', { class: 'btn', type: 'button', onclick: lockDialog }, 'Let friends open it'))),
     h('dl', { class: 'facts' }, facts.map(([v, t]) => h('div', {}, h('dt', {}, t), h('dd', {}, v))))),
     h('div', { class: 'grid flock', css: { '--cols': cols } }, R.people.map((p, at) => {
       const w = p.msgs ? wonBy(p.i)[0] : null;
@@ -87,7 +89,7 @@ function profile(i) {
       words && p.slang.length > 0 && h('p', { css: { 'margin-top': '18px' } }, h('strong', {}, 'Says a lot: '), p.slang.slice(0, 4).map(x => '"' + x[0] + '"').join(', '), speaks[1] > 4 && `. Speaks fluent ${speaks[0]}.`),
       words && p.emoji.length > 0 && h('p', {}, h('strong', {}, 'Top emoji: '), p.emoji.map(x => x[0]).join(' ')),
       h('div', { class: 'row', css: { 'margin-top': '18px' } }, h('button', { class: 'btn', type: 'button', onclick: () => { nextBird(i); draw(); paintBook(); box.querySelector('.btn').focus(); } }, 'Pick another bird')),
-      i > 0 && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
+      i > 0 && !S.shared && S.show === 'names' && h('form', { class: 'rename', onsubmit: e => { e.preventDefault(); rename(); } }, field, h('button', { class: 'btn', type: 'button', onclick: rename }, S.known[i] ? 'Rename' : 'Save name'))));
   };
   draw(); box.showModal();
 }
@@ -139,11 +141,11 @@ function paintSuper() {
       const w = award(x).rows[0].who, shown = G.all || G.picks[x] !== undefined;
       return h('li', {}, h('button', { type: 'button', 'data-k': 'wall' + x, 'aria-current': x === id ? 'true' : null, onclick: () => { G.at = x; paintSuper(); const t = el.getBoundingClientRect(); if (t.top < -200) goTo('super'); } }, shown ? birdOf(w) : h('i', { 'aria-hidden': 'true' }, '?'), h('span', {}, h('b', {}, AWARDS[x].title), shown ? nm(w) : 'Not opened yet')));
     })),
-    locked > 0 && h('p', { class: 'small', css: { 'margin-top': '22px' } }, `${locked} more awards need the words, like who says maybe and who cancels. `, h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'))));
+    locked > 0 && !S.shared && h('p', { class: 'small', css: { 'margin-top': '22px' } }, `${locked} more awards need the words, like who says maybe and who cancels. `, h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'))));
 }
 
 /* ---------- mood ---------- */
-const lockedNote = what => h('div', { class: 'note' }, h('p', {}, `You picked Just the numbers, so the words were never opened and there's no ${what}.`), h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'));
+const lockedNote = what => S.shared ? h('div', { class: 'note' }, h('p', {}, `${S.names[0]} made this from just the numbers. The words were never opened, so there's no ${what}.`)) : h('div', { class: 'note' }, h('p', {}, `You picked Just the numbers, so the words were never opened and there's no ${what}.`), h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'));
 function moodPage() {
   const head = h('div', { class: 'head' }, h('div', {}, h('h2', {}, S.report.mode === 'numbers' ? 'Songs and squawks' : 'Who sings and who squawks', why('Each text gets a small score from its words and emoji. Slang counts: "you ate that" is good, "mid" is bad. Plain texts like "ok, on my way" count as neither. Sarcasm can fool it, and anything about illness, loss or a crisis is left out.')), S.report.mode !== 'numbers' && h('p', { class: 'lead' }, moodLine())));
   return section('mood', 'moss', head, S.report.mode === 'numbers' ? lockedNote('mood score') : moodBars(present().slice().sort((a, b) => b.mood - a.mood)));
@@ -151,7 +153,7 @@ function moodPage() {
 function moodLine() {
   const ps = present().filter(p => p.msgs >= 20); if (ps.length < 2) return 'Share of texts that read as happy or grumpy. The rest are neither.';
   const T = S.report.total, pos = ps.reduce((x, p) => x + p.posN, 0) / T, neg = ps.reduce((x, p) => x + p.negN, 0) / T, up = ps.slice().sort((a, b) => b.pos - a.pos)[0], dn = ps.slice().sort((a, b) => b.neg - a.neg)[0];
-  return `${nm(up.i)} ${up.i ? 'has' : 'have'} the most happy texts and ${nm(dn.i)} ${dn.i ? 'has' : 'have'} the most grumpy ones. As a group you run ${pct(pos)} happy and ${pct(neg)} grumpy.`;
+  return `${nm(up.i)} ${isYou(up.i) ? 'have' : 'has'} the most happy texts and ${nm(dn.i)} ${isYou(dn.i) ? 'have' : 'has'} the most grumpy ones. As a group you run ${pct(pos)} happy and ${pct(neg)} grumpy.`;
 }
 
 /* ---------- who flocks together ---------- */
@@ -160,7 +162,7 @@ function paintPond() {
   if (ids.length < 2) { paint(el, h('div', { class: 'wrap' }, h('h2', {}, 'Who flocks together'), h('p', { class: 'lead' }, 'Only one person texted in these dates, so it\'s a flock of one.'))); return; }
   if (ids.length === 2) {
     const [a, b] = ids, A = R.people[a], B = R.people[b], hi = A.share >= B.share ? A : B, tie = Math.abs(A.share - B.share) < .03;
-    paint(el, h('div', { class: 'wrap pond' }, branch(a, b, A.share), h('div', {}, h('h2', {}, 'Who carries it'), h('p', { class: 'lead' }, tie ? 'Dead even. You two are weirdly balanced.' : `${nm(hi.i)} ${hi.i ? 'sends' : 'send'} ${pct(hi.share)} of the texts.`),
+    paint(el, h('div', { class: 'wrap pond' }, branch(a, b, A.share), h('div', {}, h('h2', {}, 'Who carries it'), h('p', { class: 'lead' }, tie ? 'Dead even. You two are weirdly balanced.' : `${nm(hi.i)} ${isYou(hi.i) ? 'send' : 'sends'} ${pct(hi.share)} of the texts.`),
       h('ul', { class: 'pairs', css: { 'margin-top': '20px' } }, [['Starts the conversation', A.starts, B.starts, num], ['Usual time to reply', A.reply, B.reply, wait], ['Double texts', A.doubles, B.doubles, num], ['Gets the laughs', A.laughs, B.laughs, num]].map(([t, x, y, f]) => h('li', {}, t, h('b', {}, `${nm(a)} ${f(x)}, ${nm(b)} ${f(y)}`)))))));
     return;
   }
@@ -172,7 +174,7 @@ function paintPond() {
   paint(el, h('div', { class: 'wrap pond' }, pondMap(ids, M, sel, i => { S.seat = i; paintPond(); }),
     h('div', {}, h('h2', {}, 'Who flocks together', why('People who answer each other most sit side by side. A line is a reply: one person texting within 30 minutes of the other, plus reactions. Thicker means more. In a big chat, only the strongest links show until you tap someone.')),
       sel === null ? [h('p', { class: 'lead' }, `${nm(pairs[0][0])} and ${nm(pairs[0][1])} are inseparable. Tap a bird to see who it answers.`), h('h3', { css: { 'margin-top': '24px' } }, 'Closest pairs'), h('ul', { class: 'pairs' }, pairs.slice(0, 5).map(([i, j, v]) => h('li', {}, `${nm(i)} and ${nm(j)}`, h('b', {}, plural(v, 'reply', 'replies')))))]
-        : [h('p', { class: 'lead' }, `${nm(sel)} mostly ${sel ? 'answers' : 'answer'} ${nm(mine[0][0])}. ${nm(fan)} ${fan ? 'pays' : 'pay'} the most attention to ${sel ? nm(sel) : 'you'}.`), h('h3', { css: { 'margin-top': '24px' } }, `Who ${nm(sel)} ${sel ? 'replies' : 'reply'} to`), h('ul', { class: 'pairs' }, mine.slice(0, 7).map(([j, v]) => h('li', {}, nm(j), h('b', {}, num(v))))), h('button', { class: 'link', type: 'button', onclick: () => { S.seat = null; paintPond(); } }, 'Show everyone')])));
+        : [h('p', { class: 'lead' }, `${nm(sel)} mostly ${isYou(sel) ? 'answer' : 'answers'} ${nm(mine[0][0])}. ${nm(fan)} ${isYou(fan) ? 'pay' : 'pays'} the most attention to ${isYou(sel) ? 'you' : nm(sel)}.`), h('h3', { css: { 'margin-top': '24px' } }, `Who ${nm(sel)} ${isYou(sel) ? 'reply' : 'replies'} to`), h('ul', { class: 'pairs' }, mine.slice(0, 7).map(([j, v]) => h('li', {}, nm(j), h('b', {}, num(v))))), h('button', { class: 'link', type: 'button', onclick: () => { S.seat = null; paintPond(); } }, 'Show everyone')])));
 }
 
 /* ---------- when ---------- */
@@ -183,7 +185,7 @@ function paintWhen() {
   paint(el, h('div', { class: 'wrap' }, h('div', { class: 'head', css: { 'margin-bottom': '18px' } }, h('div', {}, h('h2', {}, 'When you text'), h('p', { class: 'lead' }, `The chat peaks around ${hour(peak)}. Pick someone to see how much of it is them.`))),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Highlight a person' }, chip(null, 'Everyone'), ps.map(p => chip(p.i, nm(p.i)))),
     timeline(R.weeks, S.who),
-    h('h3', { class: 'sub' }, 'Hour by hour', why('Brighter means more texts in that hour. Each row is shaded on its own scale, so a quiet person\'s pattern still shows. Times are in your time zone.')), bellSchedule(ps)));
+    h('h3', { class: 'sub' }, 'Hour by hour', why('Brighter means more texts in that hour. Each row is shaded on its own scale, so a quiet person\'s pattern still shows. Times are from the computer that made the guide.')), bellSchedule(ps)));
 }
 
 /* ---------- common calls ---------- */
@@ -238,8 +240,8 @@ function paintShared() {
     h('div', { class: 'scroll', tabindex: 0, role: 'region', 'aria-label': 'Shared group chats table' }, h('table', { class: 'dots' }, h('thead', {}, h('tr', {}, h('th'), used.map(i => h('th', { scope: 'col' }, h('button', { type: 'button', onclick: () => { if (O.groups[i].id !== S.room) pickRoom(O.groups[i].id); } }, title(i)))), h('th', { scope: 'col' }, 'Total'))),
       h('tbody', {}, here.map((p, k) => h('tr', {}, h('th', { scope: 'row' }, outsider(p.name, k)), used.map(i => h('td', {}, h('i', { class: p.groups.includes(i) ? '' : 'no', role: 'img', 'aria-label': p.groups.includes(i) ? 'Yes' : 'No' }))), h('td', { class: 'sum' }, num(p.groups.length)))))))));
 }
-const endPage = () => section('end', 'pine', h('h2', {}, S.demo ? 'Now do your own chat' : 'All done?'), h('p', { class: 'lead' }, S.demo ? 'Bring your own Messages file. It comes from a Mac that gets your iMessages, or an iPhone backup on a PC.' : 'Erase everything here, then delete the copy of chat.db from your Desktop and empty the Trash.'),
-  h('div', { class: 'row', css: { 'margin-top': '26px' } }, S.demo ? h('button', { class: 'btn go', type: 'button', onclick: () => { const m = S.mode; Engine.stop(); S = blank(); S.mode = m; go('import'); } }, 'Use my own chat') : [h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Erase everything'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Pick another chat')]));
+const endPage = () => section('end', 'pine', h('h2', {}, S.demo ? 'Now do your own chat' : 'All done?'), h('p', { class: 'lead' }, S.shared ? 'Closing the tab locks it too. You\'ll need the password to open it again.' : S.demo ? 'Bring your own Messages file. It comes from a Mac that gets your iMessages, or an iPhone backup on a PC.' : 'Erase everything here, then delete the copy of chat.db from your Desktop and empty the Trash.'),
+  h('div', { class: 'row', css: { 'margin-top': '26px' } }, S.shared ? h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Lock it again') : S.demo ? h('button', { class: 'btn go', type: 'button', onclick: () => { const m = S.mode; Engine.stop(); S = blank(); S.mode = m; go('import'); } }, 'Use my own chat') : [h('button', { class: 'btn go', type: 'button', onclick: () => eraseAll() }, 'Erase everything'), h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Pick another chat')]));
 
 /* ---------- dialogs ---------- */
 function privacyDialog() {
@@ -276,7 +278,7 @@ async function shareDialog() {
   const draw = async () => { canvas = await sharePage(); put(spot, h('img', { src: canvas.toDataURL('image/png'), alt: 'Six friends drawn as birds on a wire, with the award each one won' })); };
   put(box, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), spot,
     h('div', { class: 'row', css: { 'justify-content': 'center', 'margin-top': '16px' } }, h('select', { class: 'field', 'aria-label': 'How names are shown', onchange: e => { S.show = e.target.value; paintBar(); paintBook(); draw(); } }, [['names', 'Names shown'], ['initials', 'Initials only'], ['hidden', 'Names hidden']].map(([v, t]) => h('option', { value: v, selected: S.show === v }, t))),
-      !ONLINE && h('button', { class: 'btn go', type: 'button', onclick: () => canvas && canvas.toBlob(b => { const u = URL.createObjectURL(b); const a = h('a', { href: u, download: 'field-guide.png' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }) }, 'Save picture')),
+      !ONLINE && h('button', { class: 'btn go', type: 'button', onclick: () => canvas && canvas.toBlob(b => saveFile(b, 'field-guide.png')) }, 'Save picture')),
     h('p', { class: 'small', css: { margin: '12px auto 0' } }, (ONLINE ? 'Right-click or press and hold the picture to save it. ' : '') + 'It only has what you see here. No quotes, no hidden data.'));
   box.showModal(); await draw();
 }
