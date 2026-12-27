@@ -33,6 +33,11 @@ async function mode(m, build) {
   const priv = ['555 0199', '5550199', 'secret.person', 'Mission Street', 'grandpa', 'CANARYLONG'].filter(x => all.includes(x)); check(!priv.length, T + 'no phone number, email, address or heavy topic on the page ' + priv);
   if (m === 'receipts') check(/<blockquote/.test(all), T + 'quotes appear'); else check(!/CANARY\d|for tacos|like to come for supper\?|just got home/.test(all) && !/<blockquote/.test(all), T + 'not one text appears anywhere');
   if (m === 'numbers') check(/words were never opened/.test(text), T + 'mood and slang are locked');
+  if (m !== 'numbers') {
+    let match = true, red = 0; const chips = f.locator('#vocab .chips button');
+    for (let k = 0; k < await chips.count(); k++) { await chips.nth(k).click(); if (!(await f.locator('.cloud').count())) continue; const n = await f.locator('.cloud .one').count(); red += n; if (/Red words/.test(await f.locator('.said').innerText()) !== n > 0) match = false; }
+    check(match, T + `the word cloud only mentions red words when some are red (${red} here)`);
+  }
   await f.click('.cards th button >> text=Texts'); check(!log.errors.length && !log.asked.length, T + 'no errors, no outside requests ' + log.errors.concat(log.asked));
   await f.selectOption('[data-k=names]', 'hidden'); await p.waitForTimeout(200); const hid = await f.evaluate(() => document.getElementById('app').innerHTML); check(!/Priya|Theo|Bea /.test(hid), T + 'Names hidden removes every name');
   // Leave a hover bubble with a name in it open, since that must go too. Scroll there first: scrolling closes the bubble.
@@ -69,5 +74,12 @@ async function names(build) {
   await f.click('.lockpill'); await f.click('dialog label.mode:has([value=numbers])'); await f.click('text=Use this setting'); await f.waitForSelector('#title', { timeout: 20000 }); await p.waitForTimeout(400);
   check(/Priya N/.test(await f.locator('#flock').innerText()) && !log.errors.length && !log.asked.length, T + 'names stay after changing the privacy setting, no errors ' + log.errors.concat(log.asked)); await p.close();
 }
-for (const build of ['groupchatter.html', 'online.html']) await Promise.all(['numbers', 'gist', 'receipts'].map(m => mode(m, build)).concat(wrongFile(build), names(build)));
+// In the fake file everyone says the same lines, so nothing there is red. The sample chat has people with habits.
+async function red(build) {
+  const p = await b.newPage({ viewport: { width: 390, height: 844 } }); await p.goto(at(build)); const f = inside(p); await f.click('text=See the sample chat'); await f.waitForSelector('#title', { timeout: 20000 });
+  const chips = f.locator('#vocab .chips button'); let good = 0; const all = await chips.count();
+  for (let k = 0; k < all; k++) { await chips.nth(k).click(); if (await f.locator('.cloud .one').count() && /Red words are ones/.test(await f.locator('.said').innerText())) good++; }
+  check(all > 2 && good === all, `[${build} sample] every word cloud has red words and says what they mean`); await p.close();
+}
+for (const build of ['groupchatter.html', 'online.html']) await Promise.all(['numbers', 'gist', 'receipts'].map(m => mode(m, build)).concat(wrongFile(build), names(build), red(build)));
 await b.close(); console.log(bad ? `${bad} FAILED` : 'All clear'); process.exit(bad ? 1 : 0);

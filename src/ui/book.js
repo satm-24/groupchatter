@@ -192,7 +192,13 @@ function paintWhen() {
 const nameWords = () => new Set(S.show === 'names' ? [] : [...S.names.slice(S.shared ? 0 : 1), ...Object.values(S.alias), ...S.rooms.flatMap(r => r.people.map(p => p.name))].flatMap(n => n.toLowerCase().split(/[^a-z]+/)).filter(Boolean));
 function cloudFor(who) {
   const C = S.report.cloud, hide = nameWords();
-  return (who === null ? C.all : C.each[who]).map(k => C.words[k]).filter(v => !hide.has(v.w)).map(v => ({ ...v, size: who === null ? v.n : v.by[who] }));
+  return (who === null ? C.all : C.each[who]).map(k => C.words[k]).filter(v => !hide.has(v.w)).map(v => ({ ...v, size: who === null ? v.n : v.by[who], red: who === null ? v.by.some((_, i) => theirs(v, i)) : theirs(v, who) }));
+}
+// A word is someone's own if they say it at least twice as often, text for text, as everyone else put together.
+// Going by rate means a quiet person can have words too, and the loudest one doesn't get them all.
+function theirs(v, i) {
+  const mine = S.report.people[i].msgs, rest = S.report.total - mine;
+  return v.by[i] >= 3 && mine > 0 && rest > 0 && v.by[i] / mine >= 2 * (v.n - v.by[i]) / rest;
 }
 function paintVocab() {
   const el = $('vocab'); if (!el) return;
@@ -201,13 +207,17 @@ function paintVocab() {
   const who = S.cloud, list = cloudFor(who), pick = list.find(v => v.w === S.word);
   const chip = (id, t) => h('button', { type: 'button', 'data-k': 'cloud' + id, 'aria-pressed': String(who === id), onclick: () => { S.cloud = id; S.word = null; paintVocab(); } }, t);
   const sayers = v => v.by.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]);
+  const pic = list.length >= 4 && wordCloud(list, who === null ? 'Most used words in the whole chat' : `Words ${nm(who)} ${isYou(who) ? 'use' : 'uses'} most`, S.word, w => { S.word = S.word === w ? null : w; paintVocab(); });
+  // Only talk about red if there's red to see. Phones draw fewer words, so this looks at the finished picture.
+  const key = !pic ? '' : pic.querySelector('.one') ? [h('span', { class: 'swatch', 'aria-hidden': 'true' }), who === null ? 'Red words are ones somebody says far more than everyone else.' : `Red words are ones ${isYou(who) ? 'you say' : nm(who) + ' says'} far more than everyone else.`]
+    : who === null ? 'No word here belongs to just one person.' : `${nm(who)} ${isYou(who) ? 'don\'t' : 'doesn\'t'} say any of these far more than everyone else.`;
   paint(el, h('div', { class: 'wrap' }, h('div', { class: 'head', css: { 'margin-bottom': '18px' } }, h('div', {}, h('h2', {}, 'Common calls', why('Only single words on the app\'s own list of common words and slang can show up here, once they\'ve been in at least 3 texts. Whole texts never leave the reader. Filler like "the" is left out, and so is anything from texts about illness, loss or a crisis.', true)),
       h('p', { class: 'lead' }, 'The bigger the word, the more texts it was in. Tap one to see who says it.'))),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Whose words' }, chip(null, 'Whole chat'), ps.map(p => chip(p.i, nm(p.i)))),
-    list.length < 4 ? h('p', { class: 'lead', css: { 'margin-top': '30px' } }, `Not enough repeated words ${who === null ? 'in these dates' : 'from ' + nm(who) + ' in these dates'} to make a cloud.`) : [
-      wordCloud(list, who === null ? 'Most used words in the whole chat' : `Words ${nm(who)} ${isYou(who) ? 'use' : 'uses'} most`, S.word, w => { S.word = S.word === w ? null : w; paintVocab(); }),
+    !pic ? h('p', { class: 'lead', css: { 'margin-top': '30px' } }, `Not enough repeated words ${who === null ? 'in these dates' : 'from ' + nm(who) + ' in these dates'} to make a cloud.`) : [
+      pic,
       h('div', { class: 'said', role: 'status' }, pick ? [birdOf(sayers(pick)[0][1]), h('p', {}, h('strong', {}, `"${pick.w}"`), ` was in ${plural(pick.n, 'text')}. `, sayers(pick).slice(0, 4).map(([n, i]) => `${nm(i)} ${num(n)}`).join(', ') + '.')]
-        : [who !== null && birdOf(who), h('p', {}, h('span', { class: 'swatch', 'aria-hidden': 'true' }), who === null ? 'Red words mostly come from one person.' : `Red words mostly come from ${nm(who)}.`)])]));
+        : [who !== null && birdOf(who), h('p', {}, key)])]));
 }
 
 /* ---------- field notes ---------- */
