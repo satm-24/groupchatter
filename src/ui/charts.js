@@ -66,7 +66,7 @@ function branch(a, b, shareA) {
 function wordCloud(list, label, sel, onPick) {
   const W = Math.max(260, Math.min(1200, document.documentElement.clientWidth - 40)), phone = W < 520, words = list.slice(0, phone ? 32 : 60);
   const g = h('canvas').getContext('2d'), top = Math.max(...words.map(v => v.size)), low = Math.min(...words.map(v => v.size));
-  const people = present().length, mostly = people > 2 ? .5 : .75, small = phone ? 18 : 21, flat = phone ? 1 : .4, room = phone ? 440 : 470;
+  const small = phone ? 18 : 21, flat = phone ? 1 : .4, room = phone ? 440 : 470;
   const lay = big => {
     const put = [];
     for (const v of words.slice().sort((a, b) => b.size - a.size)) {
@@ -88,8 +88,8 @@ function wordCloud(list, label, sel, onPick) {
   while (tall() > room && big > small * 1.7) put = lay(big *= .86);
   const y0 = Math.min(...put.map(o => o.y)) - 4, y1 = Math.max(...put.map(o => o.y + o.h)) + 4;
   return s('svg', { viewBox: `${-W / 2} ${y0.toFixed(1)} ${W} ${(y1 - y0).toFixed(1)}`, class: 'cloud', role: 'group', 'aria-label': label }, put.map((o, k) => {
-    const on = sel === o.v.w, one = Math.max(...o.v.by) / o.v.n > mostly;
-    const el = s('g', { role: 'button', tabindex: 0, 'data-k': 'word' + o.v.w, 'aria-pressed': String(on), 'aria-label': `${o.v.w}, ${plural(o.v.size, 'text')}`, class: on ? 'on' : one ? 'one' : null, css: { '--at': Math.min(k * 14, 500) + 'ms' } },
+    const on = sel === o.v.w;
+    const el = s('g', { role: 'button', tabindex: 0, 'data-k': 'word' + o.v.w, 'aria-pressed': String(on), 'aria-label': `${o.v.w}, ${plural(o.v.size, 'text')}`, class: on ? 'on' : o.v.red ? 'one' : null, css: { '--at': Math.min(k * 14, 500) + 'ms' } },
       s('rect', { x: o.x.toFixed(1), y: o.y.toFixed(1), width: o.w.toFixed(1), height: o.h.toFixed(1), rx: 6 }), s('text', { x: o.tx.toFixed(1), y: o.ty.toFixed(1), 'font-size': o.z.toFixed(1) }, o.v.w));
     el.addEventListener('click', () => onPick(o.v.w));
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(o.v.w); } });
