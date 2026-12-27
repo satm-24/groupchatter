@@ -108,6 +108,10 @@ await ok('garbage and damaged files fail politely', async () => {
     writeFileSync(join(dir, 'bad.db'), k % 3 ? b : b.subarray(0, Math.floor(b.length * rnd()))); const v = boot(); const t0 = Date.now(); const out = await v.call({ type: 'open', mode: 'gist', db: v.fileOf(join(dir, 'bad.db')) });
     if (out[0]?.type === 'rooms' && out[0].rooms[0]) await v.call({ type: 'pick', room: out[0].rooms[0].id }); assert.ok(Date.now() - t0 < 4000, 'hung'); assert.ok(out.length); }
 });
+await ok('litty reaches the word clouds, stretched or not', () => {
+  const w = boot();
+  for (const t of ['that was litty', 'LITTYYY tonight', 'litty af']) { w.g.Q = t; assert.ok(vm.runInContext('[...PD_LEX.cloudIds(PD_LEX.read(Q), Q)].map(PD_LEX.cloudWord)', w.g).includes('litty'), t); }
+});
 await ok('reads plan talk, slang and mood across generations', () => {
   const w = boot(); const rd = s => { w.g.Q = s; return vm.runInContext('(() => { const r = PD_LEX.read(Q), F = PD_LEX.F; return JSON.stringify({ m: r.mood, plan: !!(r.flags & F.PLAN), maybe: !!(r.flags & F.MAYBE), cancel: !!(r.flags & F.CANCEL), down: !!(r.flags & F.DOWN), formal: !!(r.flags & F.FORMAL), slang: r.slang.map(i => PD_LEX.slang[i].term) }) })()', w.g); };
   const is = (s, o) => { const r = JSON.parse(rd(s)); for (const k in o) assert.equal(typeof o[k] === 'function' ? o[k](r[k]) : r[k], typeof o[k] === 'function' ? true : o[k], `${s} -> ${k} ${JSON.stringify(r)}`); };

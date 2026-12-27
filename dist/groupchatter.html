@@ -908,6 +908,7 @@ locked in|z|1|fully focused
 lock in|z|0.5|focus
 goated|z|2|the greatest
 bussin|z|2|delicious
+litty|z|1.8|really fun, exciting
 sus|z|-0.8|suspicious
 its giving|z|0|it has the energy of
 understood the assignment|z|2|nailed it
@@ -1074,7 +1075,8 @@ nifty|x|1.3|clever, useful`;
     for (let i = 0; i < rest.length; i++) {
       let w = rest[i];
       let id = single.get(w);
-      if (id === undefined && w.length > 3) { const one = w.replace(/([a-z])\1+/g, '$1'); if (single.has(one)) { w = one; id = single.get(one); } }
+      // Stretched words: "littyyy" loses only its tail first, so the double t survives, then every double letter goes.
+      if (id === undefined && w.length > 3) { const one = [w.replace(/([a-z])\1+$/, '$1'), w.replace(/([a-z])\1+/g, '$1')].find(x => single.has(x)); if (one) { w = one; id = single.get(one); } }
       // "ate" is only slang when it is not about food, "cap" and "ts" only on their own terms.
       if (id !== undefined && (w === 'ate') && !/\bate(?: that)?\s*$|\b(?:she|he|they|you|u) ate\b(?! (?:the|a|my|at|some|all|too|breakfast|lunch|dinner))/.test(low)) id = undefined;
       if (id !== undefined && (w === 'swell' || w === 'goals' || w === 'shade') && toks.length > 8) id = undefined;
