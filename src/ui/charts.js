@@ -40,7 +40,7 @@ function pondMap(ids, M, sel, onPick) {
       const [x, y] = seat[id], on = sel === id, w = r * 1.42;
       const g = s('g', { role: 'button', tabindex: 0, 'aria-pressed': on ? 'true' : 'false', 'aria-label': `${nm(id)}, the ${birdName(id)}`, 'data-k': 'seat' + id },
         s('circle', { cx: x, cy: y, r, class: 'spot', fill: on ? OCHRE : PAPER, stroke: INK, 'stroke-width': 2.5 }), birdOf(id, { x: x - w / 2, y: y - w / 2, width: w, height: w }),
-        s('text', { x, y: y + r + 21, 'font-size': phone ? (big ? 18 : 16) : big ? 20 : 17 }, short(nm(id), big && !phone ? 13 : 9)));
+        s('text', { x, y: y + r + 21, 'font-size': phone ? (big ? 18 : 16) : big ? 20 : 17 }, short(nm(id), big ? (phone ? 11 : 15) : n <= 12 ? 12 : 10)));
       g.addEventListener('click', () => onPick(on ? null : id));
       g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(on ? null : id); } });
       return g;
@@ -97,12 +97,14 @@ function wordCloud(list, label, sel, onPick) {
   }));
 }
 
-function moodBars(people) {
-  const max = Math.max(.02, ...people.map(p => Math.max(p.pos, p.neg)));
+// `group` is one bar for everybody, for chats too big to go person by person.
+function moodBars(people, group) {
+  const max = Math.max(.02, ...(group ? [group] : people).map(p => Math.max(p.pos, p.neg)));
   const row = (label, bird, neg, pos, cls) => h('li', { class: cls }, bird, h('b', {}, label), h('div', { class: 'duo' }, neg, pos));
-  const side = (v, n, cls, word) => hint(h('span', { class: cls }, h('i', { css: { width: (v / max * 76).toFixed(1) + '%' } }), pct(v)), () => [plural(n, word + ' text'), pct(v, 1) + ' of everything they sent']);
+  const side = (v, n, cls, word) => hint(h('span', { class: cls }, h('i', { css: { width: (v / max * 76).toFixed(1) + '%' } }), pct(v)), () => [plural(n, word + ' text'), pct(v, 1) + ' of the texts it could judge']);
   return h('ul', { class: 'mood' },
     row('', h('span'), h('span', { class: 'neg' }, 'Squawks (grumpy)'), h('span', { class: 'pos' }, 'Songs (happy)'), 'duohead'),
+    group && row('Everyone', Birds.icon('pigeon'), side(group.neg, group.negN, 'neg', 'grumpy'), side(group.pos, group.posN, 'pos', 'happy')),
     people.map(p => row(nm(p.i), birdOf(p.i), side(p.neg, p.negN, 'neg', 'grumpy'), side(p.pos, p.posN, 'pos', 'happy'))));
 }
 
@@ -130,10 +132,12 @@ function timeline(weeks, sel) {
     h('div', { class: 'ax' }, marks.map(([x, t]) => h('span', { css: { left: (x * 100).toFixed(2) + '%' } }, t))));
 }
 
-function bellSchedule(people) {
-  return h('div', { class: 'bell' }, people.map(p => {
-    const max = Math.max(1, ...p.hours), peak = p.hours.indexOf(max);
-    return [h('b', { 'aria-label': `${nm(p.i)}, busiest around ${hour(peak)}` }, nm(p.i)), p.hours.map((v, i) => hint(h('i', { css: { opacity: (v ? .1 + .9 * v / max : .05).toFixed(2) } }), () => [h('b', {}, `${nm(p.i)}, ${hour(i)}`), plural(v, 'text')]))];
+// `all` adds a row for the whole chat, for groups too big to give everyone a row.
+function bellSchedule(people, all) {
+  const rows = [...(all ? [['Everyone', all]] : []), ...people.map(p => [nm(p.i), p.hours])];
+  return h('div', { class: 'bell' }, rows.map(([name, hours]) => {
+    const max = Math.max(1, ...hours), peak = hours.indexOf(max);
+    return [h('b', { 'aria-label': `${name}, busiest around ${hour(peak)}` }, name), hours.map((v, i) => hint(h('i', { css: { opacity: (v ? .1 + .9 * v / max : .05).toFixed(2) } }), () => [h('b', {}, `${name}, ${hour(i)}`), plural(v, 'text')]))];
   }), h('b'), Array.from({ length: 24 }, (_, i) => h('span', {}, i % 6 === 0 ? hour(i) : '')));
 }
 

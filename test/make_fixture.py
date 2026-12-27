@@ -29,8 +29,8 @@ def body(s):
             + n + b + b"\x86\x84\x02iI\x01" + bytes([min(len(s), 127)]) + b"\x92\x84\x84\x84\x0cNSDictionary\x00\x94\x84\x01i\x01\x92\x84\x96\x96\x1d__kIMMessagePartAttributeName\x86\x92\x84\x84\x84\x08NSNumber\x00\x84\x84\x07NSValue\x00\x94\x84\x01*\x84\x99\x99\x00\x86\x86\x86")
 people = [("+14155550101", "iMessage"), ("+14155550102", "iMessage"), ("+14155550103", "iMessage"), ("+14155550103", "SMS"), ("bea@example.com", "iMessage"), ("+442079460000", "iMessage")]
 for p in people: c.execute("INSERT INTO handle(id,service) VALUES(?,?)", p)
-for i in range(20): c.execute("INSERT INTO handle(id,service) VALUES(?,?)", (f"+1212555{i:04d}", "iMessage"))
-chats = [(43, "Canary Club", [1, 2, 3, 5]), (45, "", [3]), (45, "", [4]), (43, "", [1, 6]), (43, "Huge Group", list(range(7, 27))), (43, "SECRETTITLE other", [1, 2])]
+for i in range(260): c.execute("INSERT INTO handle(id,service) VALUES(?,?)", (f"+1212555{i:04d}", "iMessage"))
+chats = [(43, "Canary Club", [1, 2, 3, 5]), (45, "", [3]), (45, "", [4]), (43, "", [1, 6]), (43, "Huge Group", list(range(7, 267))), (43, "SECRETTITLE other", [1, 2])]
 for i, (style, name, hs) in enumerate(chats, 1):
     c.execute("INSERT INTO chat(guid,style,display_name,chat_identifier) VALUES(?,?,?,?)", (f"chat{i}", style, name, f"id{i}"))
     for h in hs: c.execute("INSERT INTO chat_handle_join VALUES(?,?)", (i, h))
@@ -45,7 +45,7 @@ for i in range(N):
     hs = chats[chat - 1][2]; me = random.random() < .25; h = random.choice(hs)
     if i % 9 == 4 and i > 10: msg(i, chat, h, me, "Laughed at “x”", False, 2003, f"p:0/G-{i-1}"); continue
     if i % 97 == 0: msg(i, chat, h, me, "", False, item=2); continue
-    s = random.choice(says) + f" CANARY{i}"
+    s = random.choice(says) + f" CANARY{i % 1000}"   # three digits, because a text with a longer number in it is never quoted
     if i % 211 == 0: s = "long " + "CANARYLONG and so on " * 900   # spills across many pages
     msg(i, chat, h, me, s, i % 3 != 0)
     if i == int(N * .8):   # older 80% goes in the main file, the rest stays in the -wal file

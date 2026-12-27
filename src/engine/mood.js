@@ -7,8 +7,8 @@ const PD_MOOD = (() => {
   const tokenRe = /<\/?3+|[:;=]['-]?[()DPp/|](?![a-z])|[a-z]+|\d+|\p{Extended_Pictographic}|\.{2,}|[!?]+|\./gu;
   // Splits a text into the pieces the model knows about. The training scripts call this same function.
   function split(text) {
-    const s = text.slice(0, 1200).normalize('NFKC').replace(/https?:\/\/\S+|@\w+/gi, ' ').replace(/['\u2018\u2019\u02BC`]/g, '').replace(/…/g, '...');
-    const low = s.replace(/[A-Z]+/g, w => w.toLowerCase());
+    const cut = text.slice(0, 1200), basic = !/[^\x00-\x7f]/.test(cut), s = (basic ? cut : cut.normalize('NFKC')).replace(/https?:\/\/\S+|@\w+/gi, ' ').replace(/['\u2018\u2019\u02BC`]/g, '').replace(/…/g, '...');
+    const low = basic ? s.toLowerCase() : s.replace(/[A-Z]+/g, w => w.toLowerCase());
     const flat = low.replace(/([a-z])\1{2,}/g, '$1$1'), out = [];
     if (/[A-Z]{4,}/.test(s) && !/[a-z]/.test(s)) out.push('<caps>');
     if (flat !== low) out.push('<long>');
@@ -43,15 +43,16 @@ const PD_MOOD = (() => {
   /* Reads one split-up text. Gives three chances that add up to 1 (bad, neither, good) and the
    * chance that it's a complaint or a dig. It looks at every run of three pieces, so "not good" isn't "good". */
   function score(toks) {
-    const m = load(), { k, O } = m, n = toks.length, pool = new Float32Array(2 * k), at = toks.map(t => part(m, m.at.get(t) || m.V + bucket(t, m.buckets)));
+    const m = load(), { k, O, cb } = m, k2 = 2 * k, n = toks.length, pool = m.pool || (m.pool = new Float32Array(k2)), none = m.none || (m.none = new Float32Array(3 * k)), at = toks.map(t => part(m, m.at.get(t) || m.V + bucket(t, m.buckets)));
+    pool.fill(0);
     for (let i = 0; i < n; i++) {
-      const was = at[i - 1], is = at[i], next = at[i + 1];
+      const was = i ? at[i - 1] : none, is = at[i], next = i + 1 < n ? at[i + 1] : none;
       for (let f = 0; f < k; f++) {
-        let v = m.cb[f] + is[k + f]; if (was) v += was[f]; if (next) v += next[2 * k + f];
+        const v = cb[f] + is[k + f] + was[f] + next[k2 + f];
         if (v > 0) { pool[k + f] += v / n; if (v > pool[f]) pool[f] = v; }
       }
     }
-    const o = m.ob.slice(); for (let r = 0; r < 4; r++) for (let x = 0; x < 2 * k; x++) o[r] += O[r * 2 * k + x] * pool[x];
+    const o = m.ob.slice(); for (let r = 0; r < 4; r++) for (let x = 0; x < k2; x++) o[r] += O[r * k2 + x] * pool[x];
     return o;
   }
   return { split, score, words: () => load().words, id: w => load().at.get(w), cut: () => load().cut };

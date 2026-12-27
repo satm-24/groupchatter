@@ -24,7 +24,7 @@ const boot = `'use strict';
 for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebTransport', 'localStorage', 'sessionStorage', 'indexedDB']) { try { delete window[k]; Object.defineProperty(window, k, { value: undefined }); } catch (e) { /* not there */ } }
 const TT = window.trustedTypes ? trustedTypes.createPolicy('groupchatter', { createScriptURL: u => { if (!u.startsWith('blob:')) throw new TypeError('no'); return u; } }) : null;
 `;
-const ui = `(() => {\n${boot}${['dom', 'birds', 'copy', 'charts', 'state', 'locked', 'pages', 'book', 'main'].map(f => read(`src/ui/${f}.js`)).join('\n')}\n})();`;
+const ui = `(() => {\n${boot}${['dom', 'birds', 'copy', 'charts', 'state', 'pair', 'locked', 'pages', 'book', 'main'].map(f => read(`src/ui/${f}.js`)).join('\n')}\n})();`;
 for (const [n, t] of [['engine', engine], ['ui', ui]]) if (/<\/script|<!--/i.test(t)) throw new Error(n + ' contains text that would end the script early');
 
 const TITLE = 'A field guide to your iMessage group chat';
@@ -41,6 +41,10 @@ const shellJs = `'use strict';
   const f = document.createElement('iframe');
   f.setAttribute('sandbox', 'allow-scripts allow-downloads'); f.setAttribute('allow', 'clipboard-write'); f.title = '${TITLE}';
   f.srcdoc = safe ? safe.createHTML(html) : html;
+  // Ask before leaving while a guide is open. The frame can only say one of two words, and that's all this listens for.
+  let open = false;
+  addEventListener('message', e => { if (e.source === f.contentWindow) open = e.data === 'open'; });
+  addEventListener('beforeunload', e => { if (open) e.preventDefault(); });
   document.body.append(f);
 })();`;
 const rules = (header) => [

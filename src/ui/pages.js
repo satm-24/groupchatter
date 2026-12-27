@@ -32,10 +32,10 @@ function home() {
     h('section', { class: 'cover sky' }, topBar(),
       h('div', { class: 'wrap' }, h('h1', {}, 'A field guide to your iMessage group chat'),
         h('div', { class: 'say' }, S.erased && h('p', { class: 'note', role: 'status' }, S.erased),
-          h('p', { class: 'lead' }, 'Find out who starts the plans, who always says maybe, and who ducks out. Works for two people or up to 15.'),
-          h('p', {}, h('strong', {}, 'This is for seeing your own iMessage group chat, so you need your own Messages file.'), ' The birds you see here are just a sample.'),
-          LOCKED.length > 0 && h('div', { class: 'note', css: { margin: 0 } }, h('p', {}, h('strong', {}, 'Did a friend send you a password?'), ' Open the guide they made. It works on any phone, no Messages file needed.'), h('button', { class: 'btn go', type: 'button', css: { 'margin-top': '12px' }, onclick: unlockDialog }, 'Open a locked guide')),
-          h('div', { class: 'row' }, h('button', { class: LOCKED.length ? 'btn' : 'btn go', type: 'button', onclick: () => go('import') }, 'Use my own chat'), h('button', { class: 'btn', type: 'button', onclick: () => openSample() }, 'See the sample chat'), !LOCKED.length && !ONLINE && h('button', { class: 'link', type: 'button', onclick: unlockDialog }, 'Open a locked guide')),
+          h('p', { class: 'lead' }, 'Find out who starts the plans, who always says maybe, and who ducks out. With just two of you, it\'s a side by side instead. Big groups work too, up to 250 people.'),
+          h('p', {}, h('strong', {}, 'This is for seeing your own iMessages, so you need your own Messages file.'), guessOS() === 'phone' ? ' That file is on a Mac or a PC, so you\'ll need one of those. On this phone you can look around the sample, or open a guide a friend made.' : ' The birds you see here are just a sample.'),
+          LOCKED.length > 0 && h('div', { class: 'note', css: { margin: 0 } }, h('p', {}, h('strong', {}, 'Did a friend send you a password?'), ' Open the guide they made. It works on any phone, no Messages file needed.'), h('button', { class: 'btn go', type: 'button', css: { 'margin-top': '12px' }, onclick: () => unlockDialog() }, 'Open a friend\'s guide')),
+          h('div', { class: 'row' }, h('button', { class: LOCKED.length ? 'btn' : 'btn go', type: 'button', onclick: () => go('import') }, 'Use my own chat'), h('button', { class: 'btn', type: 'button', onclick: () => openSample() }, 'See the sample chat'), !LOCKED.length && !ONLINE && h('button', { class: 'link', type: 'button', onclick: () => unlockDialog() }, 'Open a friend\'s guide')),
           h('p', { class: 'small' }, h('strong', {}, 'Your texts stay on your computer.'), ' Your file is opened right here in your browser. It is never uploaded.', why('Everything runs inside your browser. This page is blocked from contacting any website, so it has no way to send your chats to us or anyone else.', true)))),
       coverWire(first)),
     h('section', { class: 'ochre page' }, h('div', { class: 'wrap' }, h('h2', {}, 'How to see your own chat'),
@@ -43,7 +43,7 @@ function home() {
       h('div', { class: 'trio' },
         h('div', {}, h('h3', {}, '1. Get your Messages file'), h('p', {}, 'Your Mac keeps your iMessages in a file called chat.db. On a Windows PC, you can use an iPhone backup. We show you where to look.')),
         h('div', {}, h('h3', {}, '2. Open it on your computer'), h('p', {}, 'Drop the file in. It opens right here on your computer and is never uploaded.')),
-        h('div', {}, h('h3', {}, '3. Pick a group chat'), h('p', {}, 'Choose one chat and you get its field guide: everyone\'s bird, the awards they won, and the numbers behind them.'))),
+        h('div', {}, h('h3', {}, '3. Pick a chat'), h('p', {}, 'Choose one and you get its field guide. A group gets birds and awards. Two people get a side by side. A huge group gets the bigger picture.'))),
       h('p', { css: { 'margin-top': '34px' } }, h('strong', {}, 'Made for iMessage.'), ' Green-bubble texts in Apple\'s Messages app count too. It can\'t read WhatsApp, Instagram or other chat apps.'),
       h('div', { class: 'row', css: { 'margin-top': '24px' } }, h('button', { class: 'btn', type: 'button', onclick: () => go('import') }, 'Show me how to get the file')))),
     h('section', { class: 'paper page' }, h('div', { class: 'wrap' }, h('h2', {}, 'Which bird are you?'), h('p', { class: 'lead' }, 'You get your bird for how you text. Win the award and the bird is yours.'),
@@ -65,11 +65,12 @@ const guessOS = () => /Windows/i.test(navigator.userAgent) ? 'win' : /iPhone|iPa
 const contactsWhy = () => why('We only use it to match phone numbers and emails to names. Birthdays, addresses, notes and photos in the file are skipped.', true);
 const isContacts = name => /\.vcf$/i.test(name) || /^31bb7ba8/i.test(name) || /^AddressBook.*\.sqlitedb$/i.test(name);
 const plusContacts = x => { const same = c => c.name === x.name && c.size === x.size && c.lastModified === x.lastModified; const had = (S.files && S.files.contacts) || []; return [...had.filter(c => !same(c)), x]; };
+const copyBit = t => { const b = h('button', { class: 'link tight', type: 'button', onclick: async () => { b.textContent = await copyText(t) ? 'Copied' : 'Select it and copy by hand'; } }, 'Copy that'); return b; };
 const STEPS = {
   mac: () => [h('ol', {},
       h('li', {}, 'Quit Messages (', h('kbd', {}, 'Cmd Q'), ') so the file is up to date.'),
-      h('li', {}, 'In Finder press ', h('kbd', {}, 'Shift Cmd G'), ', paste ', h('code', {}, '~/Library/Messages'), ' and hit return.'),
-      h('li', {}, 'Hold ', h('kbd', {}, 'Option'), ' and drag ', h('code', {}, 'chat.db'), ' to your Desktop. That makes a copy, so the original is never touched. Do the same with ', h('code', {}, 'chat.db-wal'), ' if you see it. It holds your newest texts.'),
+      h('li', {}, 'In Finder press ', h('kbd', {}, 'Shift Cmd G'), ', paste ', h('code', {}, '~/Library/Messages'), ' and hit return. ', copyBit('~/Library/Messages')),
+      h('li', {}, 'Hold ', h('kbd', {}, 'Option'), ' and drag ', h('code', {}, 'chat.db'), ' to your Downloads. That makes a copy, so the original is never touched. (Not the Desktop, because iCloud may upload what\'s there.) Do the same with ', h('code', {}, 'chat.db-wal'), ' if you see it. It holds your newest texts.'),
       h('li', {}, 'Drop the copies below.')),
     h('div', {}, h('h3', {}, 'Get everyone\'s names too'), h('p', {}, 'Messages only saves phone numbers. The names are in your contacts. Open Contacts, select everyone (', h('kbd', {}, 'Cmd A'), '), then File, Export, Export vCard. Drop that file in too.', contactsWhy()),
       h('p', { class: 'note small' }, h('strong', {}, 'Missing older texts?'), ' Your Mac only has what it has synced. On both your iPhone and Mac, turn on Messages in iCloud, then give it time to finish.'))],
@@ -81,16 +82,25 @@ const STEPS = {
       h('li', {}, 'For names instead of numbers, go back and open the folder named ', h('code', {}, '31'), '. Drop in the file starting ', h('code', {}, '31bb7ba8'), ' too.', contactsWhy())),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Delete that backup after.'), ' An unencrypted backup is a full, readable copy of your phone. Once your guide is made, delete it or turn encryption back on.'),
       h('p', { class: 'small', css: { 'margin-top': '16px' } }, 'If you use iTunes instead, the folder is ', h('code', {}, '%APPDATA%\\Apple Computer\\MobileSync\\Backup'), '.'))],
-  phone: () => [!ONLINE && h('div', {}, h('h3', {}, 'Easiest: get it from a friend'), h('p', {}, 'If someone in the chat has a Mac, they can make the guide and send you a locked copy. It opens right here on your phone.'), h('button', { class: 'btn', type: 'button', css: { 'margin-top': '14px' }, onclick: unlockDialog }, 'Open a locked guide')),
+  phone: () => [!ONLINE && h('div', {}, h('h3', {}, 'Easiest: get it from a friend'), h('p', {}, 'If someone in the chat has a Mac, they can make the guide and send you a locked copy. It opens right here on your phone.'), h('button', { class: 'btn', type: 'button', css: { 'margin-top': '14px' }, onclick: () => unlockDialog() }, 'Open a friend\'s guide')),
     h('div', {}, h('h3', {}, 'To make your own, you\'ll need a computer'), h('p', {}, 'Every iPhone keeps this file, but Apple doesn\'t let any app open it on the phone. A Mac that gets your texts is the easiest way. A Windows PC works too, using a backup.')),
     h('div', {}, h('p', { class: 'note small' }, h('strong', {}, 'Careful with apps that say otherwise.'), ' Anything that promises to read your iMessages straight from the phone is asking you to forward, screenshot or upload them.'))]
 };
-function takeFiles(list) {
-  const f = S.files = { ...(S.files || {}) };
-  for (const x of list) {
-    if (isContacts(x.name)) f.contacts = plusContacts(x); else if (/-wal$/i.test(x.name)) f.wal = x; else if (/-shm$/i.test(x.name)) continue; else f.db = x;
+// Looks at the first few letters of each file, so a photo or the wrong file is turned away here and not two steps later.
+async function takeFiles(list) {
+  const f = { ...(S.files || {}) }, view = S.view; let bad = null, good = 0;
+  for (const x of [...list]) {
+    if (/-shm$/i.test(x.name)) continue;
+    let top = ''; try { top = await x.slice(0, 16).text(); } catch (e) { bad = 'unreadable'; continue; }
+    if (/-wal$/i.test(x.name)) f.wal = x;
+    else if (isContacts(x.name) || /^\s*BEGIN:VCARD/i.test(top)) f.contacts = plusContacts(x);
+    else if (top.startsWith('SQLite format 3')) f.db = x;
+    else { bad = /^3d0d7e5f/i.test(x.name) ? 'not-sqlite' : 'wrong-kind'; continue; }
+    good++;
   }
-  S.error = null; S.rooms = null; render('drop');
+  if (S.view !== view || S.busy) return;
+  if (good) { S.files = f; S.rooms = null; }
+  S.error = bad; render('drop');
 }
 /* Turning numbers into names. Works before or after a chat is open. */
 function namesDialog() {
@@ -109,7 +119,7 @@ function namesDialog() {
   const input = h('input', { type: 'file', id: 'namesfile', hidden: true, onchange: e => { add(e.target.files[0]); e.target.value = ''; } });
   const steps = (S.os || guessOS()) === 'win'
     ? [h('li', {}, 'Go back to the iPhone backup folder where you found your Messages file.'), h('li', {}, 'Open the folder named ', h('code', {}, '31'), ' and find the file starting ', h('code', {}, '31bb7ba8'), '.'), h('li', {}, 'Choose it below.')]
-    : [h('li', {}, 'On your Mac, open Contacts and press ', h('kbd', {}, 'Cmd A'), ' to select everyone.'), h('li', {}, 'Click File, Export, Export vCard. Save it to your Desktop.'), h('li', {}, 'Choose that file below.')];
+    : [h('li', {}, 'On your Mac, open Contacts and press ', h('kbd', {}, 'Cmd A'), ' to select everyone.'), h('li', {}, 'Click File, Export, Export vCard. Save it to your Downloads.'), h('li', {}, 'Choose that file below.')];
   put(box, h('button', { class: 'close', type: 'button', 'aria-label': 'Close', onclick: () => box.close() }, '×'), h('h2', {}, 'Turn numbers into names'),
     h('p', { css: { 'margin-top': '10px' } }, 'Messages only saves phone numbers. The names are in your contacts, and your browser won\'t let a page open those by itself. Add your contacts once and everyone in them gets named.'),
     h('div', { class: 'how', css: { 'grid-template-columns': '1fr' } }, h('ol', {}, steps)), said, input,
@@ -135,21 +145,26 @@ function importer() {
     f ? h('div', { class: 'files' }, f.db ? h('span', {}, 'Messages: ' + f.db.name) : h('span', {}, 'Still need your Messages file'), f.wal && h('span', {}, 'Latest texts: ' + f.wal.name), f.contacts ? h('span', {}, 'Contacts: ' + f.contacts.map(c => c.name).join(', ')) : f.db && h('span', { class: 'small' }, 'No contacts yet, so people will show up as numbers. ', h('button', { class: 'link', type: 'button', onclick: namesDialog }, 'Add names')))
       : h('p', {}, 'Add chat.db-wal and your contacts file at the same time if you have them.'),
     h('div', { class: 'row' }, h('button', { class: f && f.db ? 'btn' : 'btn go', type: 'button', onclick: () => input.click() }, f ? 'Add another file' : 'Choose files'), f && f.db && h('button', { class: 'btn go', type: 'button', onclick: openFiles }, 'Find my chats')),
-    h('p', { class: 'small' }, 'This opens the file where it is. It does not upload it.', why('Your browser hands the app read-only access to the file you picked. It can\'t change it, can\'t see any other file, and can\'t reach the internet.', true)));
+    h('p', { class: 'small' }, 'This opens the file where it is. It does not upload it. Want proof? Turn off your wifi first, and it all still works.', why('Your browser hands the app read-only access to the file you picked. It can\'t change it, can\'t see any other file, and can\'t reach the internet.', true)));
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); takeFiles(e.dataTransfer.files); });
 
+  const rows = (S.demo ? [] : S.rooms || []).map((r, k) => [roomName(r, k) + ' ' + (S.show === 'names' ? r.people.slice(0, 40).map(p => p.name).join(' ') : ''), h('li', {}, h('button', { type: 'button', disabled: r.tooBig, onclick: () => pickRoom(r.id) },
+    h('span', {}, h('b', {}, roomName(r, k)), h('span', { class: 'small' }, r.tooBig ? `${num(r.size)} people. The limit is 250.` : r.group ? `${r.size} people` : 'Just the two of you')),
+    h('span', { class: 'when small' }, r.last ? 'Last text ' + day(r.last) : ''), h('span', { class: 'c' }, num(r.count))))]);
   const chats = S.rooms && h('section', { class: 'paper page', id: 'chats' }, h('div', { class: 'wrap' }, h('h2', {}, 'Pick a chat'),
-    h('p', { class: 'lead' }, 'We found ', plural(S.rooms.length, 'chat'), '. No texts have been opened yet. Only the one you pick will be.', why('This list is built from who is in each chat and how many texts it has. The words are not touched until you choose.', true)),
+    h('p', { class: 'lead' }, 'We found ', plural(S.rooms.length, 'chat'), '. No texts have been opened yet. Only the one you pick will be. The number beside each one counts its texts and reactions.', why('This list is built from who is in each chat and how many texts it has. The words are not touched until you choose.', true)),
     S.unnamed > 0 && h('div', { class: 'note row', id: 'numbers' }, h('span', {}, numbersNote()), h('button', { class: 'btn', type: 'button', onclick: namesDialog }, S.added ? 'Add more contacts' : 'Add names')),
     h('label', { class: 'row', css: { 'margin-top': '18px' } }, 'Only read texts from', h('select', { class: 'field', onchange: e => { S.since = Number(e.target.value); S.sinceDays = e.target.selectedIndex; } },
       [['all of it', 0], ['the past year', 365], ['the past 2 years', 730], ['the past 6 months', 182]].map(([t, d], i) => h('option', { value: d ? Date.now() - d * DAY : 0, selected: S.sinceDays === i }, t)))),
-    h('ul', { class: 'chats' }, S.rooms.map((r, k) => h('li', {}, h('button', { type: 'button', disabled: r.tooBig, onclick: () => pickRoom(r.id) },
-      h('span', {}, h('b', {}, roomName(r, k)), h('span', { class: 'small' }, r.tooBig ? `${r.size} people. The limit is 15.` : r.group ? `${r.size} people` : 'Just the two of you')),
-      h('span', { class: 'when small' }, r.last ? 'Last text ' + day(r.last) : ''), h('span', { class: 'c' }, num(r.count))))))));
+    rows.length > 12 && h('div', { css: { 'margin-top': '18px' } }, finder('Find a chat or a person', rows)),
+    h('ul', { class: 'chats' }, rows.map(r => r[1])),
+    S.hidden > 0 && h('p', { class: 'small', css: { 'margin-top': '16px' } }, `This lists your ${num(S.rooms.length)} busiest chats. ${plural(S.hidden, 'quieter one isn\'t', 'quieter ones aren\'t')} shown.`)));
 
-  return [h('div', { class: 'sky' }, topBar(), h('div', { class: 'wrap page', css: { 'padding-top': '20px' } }, h('div', { class: 'steps' },
+  // Someone on a phone finds out before they've picked settings, not after.
+  const onPhone = guessOS() === 'phone' && h('div', { class: 'note', css: { 'margin-top': 0 } }, h('p', {}, h('strong', {}, 'You\'ll need a computer for this part.'), ' Apple doesn\'t let any app or website read your iMessages on the phone itself. You can still look around the sample here, or open a guide a friend made.'), h('div', { class: 'row', css: { 'margin-top': '12px' } }, h('button', { class: 'btn go', type: 'button', onclick: () => openSample() }, 'See the sample chat'), !ONLINE && h('button', { class: 'btn', type: 'button', onclick: () => unlockDialog() }, 'Open a friend\'s guide')));
+  return [h('div', { class: 'sky' }, topBar(), h('div', { class: 'wrap page', css: { 'padding-top': '20px' } }, h('div', { class: 'steps' }, onPhone,
       h('section', { class: 'step' }, h('h1', {}, 'Make your field guide'), h('p', { class: 'lead' }, 'First, how close can it look?'), modePicker('mode', k => { S.mode = k; if (S.rooms && !S.demo) { S.rooms = null; render(); } })),
       h('section', { class: 'step' }, h('h2', {}, 'Get your Messages file'), h('p', { class: 'lead' }, 'This is where Apple keeps your iMessages. The guide is built from your own copy, so you need this file to see your own chat.'),
         h('div', { class: 'seg', role: 'group', 'aria-label': 'Your computer', css: { width: 'fit-content', 'margin-top': '14px' } }, [['mac', 'Mac'], ['win', 'Windows'], ['phone', 'Just an iPhone']].map(([k, t]) => h('button', { type: 'button', 'data-k': 'os' + k, 'aria-pressed': String(S.os === k), onclick: () => { S.os = k; render(); } }, t))),
@@ -171,7 +186,7 @@ const LIMITS = [
   ['A computer that already has malware', 'If something bad is on your machine, it can read your Messages file with or without us.'],
   ['Browser extensions', 'Some extensions can see every page you open, this one included. A private window turns most of them off.'],
   ...(ONLINE ? [['The site around this page', 'It\'s hosted on claude.ai. This app doesn\'t hand it your chat, but comments left on the page are saved there and can include the part of the page they point to. So don\'t comment on your own guide.']] : []),
-  ['The copy you made', 'That chat.db on your Desktop is your whole text history. Delete it and empty the Trash when you\'re done.'],
+  ['The copy you made', 'That copy of chat.db is your whole text history.  Delete it and empty the Trash when you\'re done.'],
   ['Screenshots', 'Once a page is in the group chat, it\'s out there. Switch names to initials or hidden first.'],
   ...(ONLINE ? [] : [['Who you give the password to', 'A locked guide opens for anyone with the file and the password, and you can\'t take it back. It holds names, counts and the single words in the word clouds, never whole texts or phone numbers.']]),
   ['Your friends didn\'t sign up', 'They\'re in your chat, but they never picked a privacy setting. Be kind, and ask before you post it anywhere public.'],
@@ -180,7 +195,7 @@ const LIMITS = [
 ];
 function safety() {
   const out = h('ul', { class: 'tries', 'aria-live': 'polite' }, LEAKS.map(l => h('li', {}, l.name, h('b', {}, 'Not run yet'))));
-  const btn = h('button', { class: 'btn go', type: 'button', onclick: () => leakTest(out, btn) }, 'Try to leak something');
+  const btn = h('button', { class: 'btn go', type: 'button', onclick: () => leakTest(out, btn) }, 'Test it with a fake message');
   return [
     h('div', { class: 'sky' }, topBar(), h('div', { class: 'wrap page', css: { 'padding-top': '24px' } },
       h('h1', { css: { 'max-width': '15ch' } }, 'We can\'t read your chats'), h('p', { class: 'lead' }, 'The app is built so there is nowhere for your texts to go. Here is what it does, and how to check each part yourself.'),

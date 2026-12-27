@@ -55,6 +55,11 @@ const PD_DEMO = (() => {
     Wren: extra({ talk: .2, set: Z, late: .2, peak: 23, wait: 90 }), Tess: extra({ talk: .9, set: M, w: { ...cast.Priya.w, plan: 9 } }), Hank: extra({ talk: .3, set: X, peak: 8, wait: 55 }), Lola: extra({ talk: .45, set: Z, w: { ...cast.Dani.w } })
   });
 
+  // A building chat: a handful of neighbors do nearly all the talking and some have never said a word.
+  const NEIGHBORS = ['Bev 2A', 'Gus 1A', 'Yuki 3C', 'Ramón 4B', 'Fern 2D', 'Desmond 5A', 'Ola 3A', 'Carol 1C', 'Vikram 4D', 'Noor 5C', 'Pete 2B', 'Imani 3D', 'Stu 1D', 'Lena 4A', 'Hugo 5B', 'Tomasz 2C', 'Ruth 1B', 'Anh 3B', 'Clive 5D', 'Mei 4C',
+    'Joan 6A', 'Eli 6B', 'Sana 6C', 'Walt 6D', 'Dot 7A', 'Kenji 7B', 'Paula 7C', 'Roy 7D', 'Zadie 8A', 'Milo 8B', 'Greta 8C'];
+  NEIGHBORS.forEach((n, i) => { const like = [cast.Mom, cast.Dad, cast.Priya, cast.Omar, cast.Bea, cast.Dani, cast.Theo][i % 7]; cast[n] = { ...like, talk: i > 26 ? 0 : 2.6 / (i + 1), wait: 14 + i * 3, peak: 7 + (i * 5) % 14, tap: i > 26 ? 0 : .02, late: like.late / 3 }; });
+
   const CHATS = [
     { title: 'Sunday Scaries', who: ['Priya', 'Marcus', 'Theo', 'Bea', 'Dani', 'Kofi'], days: 560, perDay: 1.9, seed: 11, pairs: { 'Priya>Theo': 2.6, 'Theo>Priya': 2.2, 'Bea>Dani': 2.4, 'Dani>Bea': 2, 'Marcus>Dani': 1.8, 'You>Priya': 1.8, 'Kofi>Bea': 2.2 } },
     { title: 'Family, no politics', who: ['Mom', 'Dad', 'Grandma Lou', 'Nate'], days: 700, perDay: 1.1, seed: 23, pairs: { 'Mom>Nate': 1.8, 'Nate>Mom': 1.8, 'Dad>Mom': 1.8 } },
@@ -63,7 +68,7 @@ const PD_DEMO = (() => {
     { title: 'Trivia (we lost)', who: ['Kofi', 'Bea', 'Priya'], days: 330, perDay: .7, seed: 53, pairs: {} },
     { title: 'Gym, allegedly', who: ['Marcus', 'Dani', 'Priya'], days: 260, perDay: .6, seed: 67, pairs: {} },
     { title: '', who: ['Mom'], days: 700, perDay: .5, seed: 71, pairs: {} },
-    { title: 'Building 4 Residents', who: Array.from({ length: 21 }, (_, i) => 'Unit ' + (i + 1)), days: 0, perDay: 0, seed: 1, pairs: {}, fake: 1312 }
+    { title: 'Building 4 Residents', who: NEIGHBORS, days: 430, perDay: 1.2, seed: 89, pairs: { 'Bev 2A>Gus 1A': 2.2, 'Gus 1A>Bev 2A': 2.2 } }
   ];
 
   function generate(c, now) {
@@ -113,8 +118,8 @@ const PD_DEMO = (() => {
   }
 
   const rooms = (now) => CHATS.map((c, i) => {
-    const m = c.fake ? [] : generate(c, now).filter(x => !x.tap);
-    return { id: i, title: c.title, group: c.who.length > 1, people: c.who.map(n => ({ key: 'n:' + n, name: n, known: true })), count: c.fake || m.length,
+    const m = generate(c, now).filter(x => !x.tap);
+    return { id: i, title: c.title, group: c.who.length > 1, people: c.who.map(n => ({ key: 'n:' + n, name: n, known: true })), count: m.length,
       first: m.length ? m[0].t : now - 4e10, last: m.length ? m[m.length - 1].t : now - 9e6, size: c.who.length + 1, tooBig: c.who.length + 1 > PD_MESSAGES.MAX_PEOPLE };
   }).sort((a, b) => a.tooBig - b.tooBig || b.count - a.count);
 

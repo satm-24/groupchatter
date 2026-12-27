@@ -155,7 +155,7 @@ nifty|x|1.3|clever, useful`;
   // Newer slang nudges the score most. The model has met more of the older words.
   const nudge = id => slang[id].mood * (slang[id].gen === 'z' ? 1.2 : 0.6);
   // Sayings that mean the opposite of what their words suggest, and one-word replies that carry no mood at all.
-  const PRAISE = /\b(?:is|was|its|thats) (?:so |straight |actually |absolute )?fire\b|\b(?:this|that|it)(?: \w+)? (?:is|was) (?:so )?sick\b|\bthats (?:so )?sick\b|\bnot (?:too |that |half )?bad\b/;
+  const PRAISE = /\b(?:is|was|its|thats) (?:so |straight |actually |absolute )?fire\b|\b(?:this|that|it)(?: \w+)? (?:is|was) (?:so )?sick\b|\bthats (?:so )?sick\b|\bnot (?:too |that |half )?bad\b|\bobsessed\b(?! with (?:himself|herself|themselves))/;
   const JOKING = /\bim (?:dead|crying|screaming|weak)\b(?! (?:tired|serious|inside|broke))/, PLAIN = /^(?:o?k|kk|okay|yes|yeah|yea|yep|yup|sure|no|nah|nope|idk|maybe|same)[\s!?]*$/;
 
   const emojiRe = /\p{Extended_Pictographic}/gu;
@@ -178,23 +178,47 @@ nifty|x|1.3|clever, useful`;
   const MAYBE = re(`\\b(?:maybe|mayb|perhaps|possibly|prob(?:ably)? not sure|ill see|well see|we will see|i will see|let me (?:check|see|look at)|lemme (?:check|see)|lmk|let you know|might (?:be able|be down|come|go|make|join|swing)|not sure (?:if|yet|i)|idk if i|tentative(?:ly)?|tbd|depends|if i finish|ill try|i will try|soft yes)\\b`);
   const CANCEL = re(`\\b(?:cant make it|cannot make it|can no longer|have to (?:cancel|bail|reschedule|skip|pass)|gotta (?:cancel|bail|reschedule|skip)|need to (?:cancel|reschedule)|(?:gonna|going to) (?:bail|have to pass|pass|skip|sit this)|rain ?check|(?:something|smth|sth|smt) came up|not (?:gonna|going to) make it|wont (?:make it|be able)|will not be able|im bailing|count me out|too tired to|not feeling (?:up to|it)|under the weather|postpone|flaking|im out sorry|im (?:actually )?so sorry but)\\b`);
   const DOWN = re(`(?:\\b(?:im|i am|so+|always|were|super|hella) (?:so+ |always |very )?down\\b|^down\\b|\\bbet\\b|\\bim in\\b|\\bcount (?:me|us) in\\b|\\bsay less\\b|\\bomw\\b|\\bon my way\\b|\\blets (?:do it|goo?)(?=\\s*(?:$|[^a-z\\s]))|\\bsounds (?:good|great|lovely|perfect|wonderful|like a plan|fun)\\b|\\b(?:id|i would|wed|we would) love to\\b|\\b(?:ill|well|i will|we will) be there\\b|\\bwouldnt miss it\\b|\\bim there\\b|\\bpulling up\\b)`);
-  const LAUGH = /\b(?:l+o+l+|lmf?ao+|rofl|(?:ha){2,}h?|(?:he){2,}|im dead|im crying|im screaming|im weak)\b|😂|🤣|💀|😹|😭/i;
-  const HEAVY = re(`\\b(?:hospital|funeral|passed away|died|death|cancer|chemo|biops\\w*|miscarriage|suicid\\w*|self harm|overdose|abuse\\w*|assault\\w*|divorce\\w*|diagnos\\w*|surgery|icu|grief|grieving|rehab|relapse\\w*|panic attack|laid off|evict\\w*|rest in peace|condolences|pregnan\\w*)\\b`);
+  const LAUGH = /\b(?:l+o+l+|lmf?ao+|rofl|(?:ha){2,}h?|(?:he){2,}|(?:ja){2,}|(?:je){2,}|im dead|im crying|im screaming|im weak)\b|😂|🤣|💀|😹|😭|ㅋㅋ|ㅎㅎ|哈哈/i;
+  // Missing someone isn't a complaint about them.
+  const SWEET = /\b(?:(?:love|luv|miss) (?:you|u|ya|yall)|ily|ilysm|proud of (?:you|u)|thinking (?:of|about) (?:you|u)|te (?:quiero|amo|extrano))\b/, SOUR = /\b(?:dont|didnt|never|not|stop|hate|wont)\b/;
+  const BROKEN = re(`\\b(?:wi ?fi|internet|servers?|(?:web)?sites?|apps?|network|power|systems?|signal|service|elevators?|lifts?|escalators?|printers?|zoom|stock|market|prices?|sales?) (?:is |are |was |were |went |been |be |goes )?(?:\\w+ )?down\\b`);   // things that stop working, not people who say yes
+  const LINKS = /https?:\/\/\S+|\bwww\.\S+|\b[\w-]{1,60}\.[a-z]{2,10}\/\S*/gi;
+  const HEAVY = re(`\\b(?:hospital|funeral|passed away|died|death|cancer|chemo|biops\\w*|miscarriage|suicid\\w*|self harm|overdose|abuse\\w*|assault\\w*|divorce\\w*|diagnos\\w*|surgery|icu|grief|grieving|rehab|relapse\\w*|panic attack|laid off|evict\\w*|rest in peace|condolences|pregnan\\w*|kill(?:ing|ed)? (?:my|him|her|your|our|them)sel\\w*|kms|kys|(?:want|wanna|going|gonna) (?:to )?die|(?:is|was|are|were|be) dying|dying (?:of|from)|hiv|aids|std|stis?|abortions?|rap(?:ed?|ist|ing)|molest\\w*|overdos\\w*|stroke|heart attack|seizures?|coma|tumou?rs?|dementia|alzheimers?|hospice|life support|anti ?depress\\w*|depress\\w*|bipolar|schizo\\w*|stillb\\w*|miscarr\\w*|restraining order)\\b`);
   const SMS_TAP = /^(?:Loved|Liked|Disliked|Laughed at|Emphasized|Questioned|Reacted .{1,8} to) [“"]/;
-  const SIGNOFF = re(`(?:^|\\s)(?:love|xoxo|hugs|best|sincerely|from),? (?:mom|dad|grandma|grandpa|nana|papa|aunt \\w+|uncle \\w+|your (?:mother|father))\\b|\\blove,? \\w+ ?$`);
+  const SIGNOFF = re(`(?:^|\\s)(?:love|xoxo|hugs|best|sincerely|from),? (?:mom|dad|grandma|grandpa|nana|papa|aunt \\w+|uncle \\w+|your (?:mother|father))\\b|\\blove,? (?!(?:you|u|ya|yall|it|this|that|these|those|him|her|them|me|us)\\b)\\w+ ?$`);
 
   // Flags, packed into one number per message.
-  const F = { PLAN: 1, MAYBE: 2, CANCEL: 4, DOWN: 8, LAUGH: 16, HEAVY: 32, CAPS: 64, FORMAL: 128, QUESTION: 256, LINK: 512, GRIPE: 1024 };
+  const F = { PLAN: 1, MAYBE: 2, CANCEL: 4, DOWN: 8, LAUGH: 16, HEAVY: 32, CAPS: 64, FORMAL: 128, QUESTION: 256, LINK: 512, GRIPE: 1024, UNREAD: 2048, SWEET: 4096 };
 
   const squash = s => s.replace(/([a-z])\1{2,}/g, '$1$1');
 
+  /* The mood model and the phrase lists only know English. For anything else they'd be guessing, so this checks
+   * how many of a text's words are ones we know. Below that line the words don't count toward mood, only the emoji do. */
+  const wordRe = /[\p{L}\p{M}]+/gu, DENSE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+  const knows = w => /^[a-z]+$/.test(w) && (w.length === 1 || PD_MOOD.id(w) !== undefined || single.has(w) || extraAt.has(w) || /^(?:(?:ha)+h?|a+h+|u+g+h+|o+h+|a+w+|m+|h+m+)$/.test(w));
+  function foreign(all) {
+    if (!all.length) return false;
+    let n = 0; for (const w of all) if (once(known, w, knows)) n++;
+    // One odd word on its own is usually a name or a typo, unless it's in another alphabet.
+    return all.length < 3 ? n === 0 && (all.length === 2 || !/^[a-z]+$/.test(all[0])) : n / all.length < 0.6;
+  }
+
+  // Chats repeat themselves ("lol", "omw", "ok"), so a short text is only worked out once per chat, and so is each word. Emptied as soon as the chat is read.
+  const seen = new Map(), known = new Map(), clouded = new Map(), once = (at, w, f) => { let v = at.get(w); if (v === undefined) { v = f(w); if (at.size < 60000) at.set(w, v); } return v; };
   function read(text) {
+    if (text.length > 48) return work(text);
+    let r = seen.get(text);
+    if (!r) { r = work(text); if (seen.size < 20000) seen.set(text, r); }
+    return r;
+  }
+  function work(text) {
     const raw = text;
-    const plain = raw.normalize('NFKC').replace(/[\u2018\u2019\u02BC`]/g, "'").replace(/https?:\/\/\S+/gi, ' ');
+    const basic = !/[^\x00-\x7f]/.test(raw);   // plain keyboard letters only, so the checks for other alphabets and emoji can be skipped
+    const plain = (basic ? raw.replace(/`/g, "'") : raw.normalize('NFKC').replace(/[\u2018\u2019\u02BC`]/g, "'")).replace(LINKS, ' ');
     const flat = plain.replace(/'/g, '');
     const low = squash(flat.toLowerCase());
-    const toks = low.match(/[a-z]+/g) || [];
-    let flags = 0, hint = 0;
+    const toks = low.match(/[a-z]+/g) || [], all = basic ? toks : low.match(wordRe) || [], unread = foreign(all);
+    let flags = unread ? F.UNREAD : 0, hint = 0;
     const slangIds = [];
 
     for (const m of low.matchAll(multiRe)) { const id = multi.get(m[0]); slangIds.push(id); hint += nudge(id); }
@@ -212,12 +236,13 @@ nifty|x|1.3|clever, useful`;
       if (id !== undefined) { slangIds.push(id); hint += nudge(id) * (notFor > 0 ? -0.7 : 1); }
       if (NOT.has(w)) notFor = 3; else notFor--;
     }
-    const emojis = plain.match(emojiRe) || [], bits = PD_MOOD.split(raw);
+    const emojis = !basic && plain.match(emojiRe) || [], bits = PD_MOOD.split(raw), heard = unread ? emojis.length ? bits.filter(b => !/^[a-z<\d]/.test(b)) : [] : bits;
     let mood = 0;
     if (PRAISE.test(low)) hint += 2;
     if (JOKING.test(low)) hint += 1.5; else if (LAUGH.test(low)) hint += 0.8;
-    if (bits.length && !PLAIN.test(low)) {
-      const [bad, flat, good, gripe] = PD_MOOD.score(bits), neither = flat - Math.abs(hint) / 2, b = bad - hint, g = good + hint, e = [b, neither, g].map(Math.exp), all = e[0] + e[1] + e[2];
+    if (SWEET.test(low) && !SOUR.test(low)) { flags |= F.SWEET; hint += 2.5; }
+    if (heard.length && !PLAIN.test(low)) {
+      const [bad, flat, good, gripe] = PD_MOOD.score(heard), neither = flat - Math.abs(hint) / 2, b = bad - hint, g = good + hint, e = [b, neither, g].map(Math.exp), all = e[0] + e[1] + e[2];
       // Plain texts count as neither, so they stay at exactly 0.
       if (Math.max(b, g) > neither) mood = (e[2] - e[0]) / all;
       if (gripe - hint > PD_MOOD.cut() && g < Math.max(b, neither)) flags |= F.GRIPE;
@@ -227,31 +252,55 @@ nifty|x|1.3|clever, useful`;
     if (PLAN.some(r => r.test(low))) flags |= F.PLAN;
     if (MAYBE.test(low)) flags |= F.MAYBE;
     if (CANCEL.test(low)) { flags |= F.CANCEL; flags &= ~F.PLAN; }
-    if (DOWN.test(low) && !/\?/.test(raw)) flags |= F.DOWN;
+    if (DOWN.test(low) && !BROKEN.test(low) && !/\?/.test(raw)) flags |= F.DOWN;
     if ((flags & F.PLAN) && (flags & F.DOWN) && !/\?/.test(raw)) flags &= ~F.PLAN;
     if (LAUGH.test(low)) flags |= F.LAUGH;
     if (HEAVY.test(low)) flags |= F.HEAVY;
     if (/\?/.test(raw)) flags |= F.QUESTION;
     if (/https?:\/\//i.test(raw)) flags |= F.LINK;
-    const letters = flat.replace(/[^A-Za-z]/g, '');
-    if (letters.length >= 6 && letters === letters.toUpperCase()) flags |= F.CAPS;
+    if (!/[a-z]/.test(flat) && flat.replace(/[^A-Z]/g, '').length >= 6) flags |= F.CAPS;
     // Texts written like a letter: signed, trailing dots, or a capital and a full stop.
     if (SIGNOFF.test(low) || /\w\.{3,}|…/.test(raw) || (/^[A-Z]/.test(raw.trim()) && /[a-z]\.\s*$/.test(raw) && toks.length >= 3)) flags |= F.FORMAL;
 
     if (flags & F.HEAVY) { mood = 0; flags &= ~F.GRIPE; }
-    return { mood, flags, bits, words: toks.length, slang: slangIds, emojis };
+    if (flags & F.CANCEL) flags &= ~F.GRIPE;   // backing out has its own award. It isn't a complaint
+    let words = all.length; if (!basic) for (const w of all) if (DENSE.test(w)) words += Math.ceil(w.length / 2) - 1;   // no spaces between words in these
+    return { mood, flags, bits, words, slang: slangIds, emojis };
   }
 
   /* Quotes are only ever kept in "Receipts" mode, and only after this. */
-  const SECRET = /\b(?:pass ?(?:word|code)|pin (?:is|number)|ssn|social security|verification|one.?time|otp|routing|account number|cvv|venmo|zelle|cash ?app|salary|address)\b/i;
+  const SECRET = /\b(?:pass ?(?:word|code)|pin (?:is|number)|ssn|social security|verification|one.?time|otp|routing|account number|cvv|venmo|zelle|cash ?app|salary|address|(?:door|gate|entry|access|security|sort) code|code is|passport|iban|(?:credit|debit) card|card number|log ?in)\b/i;
+  /* A number that stands for a short text, so two people sending the same thing at once can be spotted without keeping
+   * the text. 0 means it's too short, or something everybody says at the same moment. */
+  const CHORUS = /^(?:happy|merry|congrat|good (?:morning|night|luck)|goodnight|gm|gn|ha|lol|lmao|omg|yes|no|ok|thank)/;
+  const twin = (r, text) => r.twin !== undefined ? r.twin : r.twin = fingerprint(text);
+  function fingerprint(text) {
+    if (text.length > 60 || text.length < 7) return 0;
+    let n = 2166136261 | 0, size = 0, gap = false, split = false;
+    for (let i = 0; i < text.length; i++) {
+      let c = text.charCodeAt(i);
+      if (c > 127) return slowprint(text);
+      if (c > 64 && c < 91) c += 32;
+      if (!(c > 96 && c < 123 || c > 47 && c < 58)) { gap = size > 0; continue; }
+      if (gap) { n = Math.imul(n ^ 32, 16777619); size++; gap = false; split = true; }
+      n = Math.imul(n ^ c, 16777619); size++;
+    }
+    return size < 7 || !split || CHORUS.test(text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trimStart()) ? 0 : n >>> 0 || 1;
+  }
+  // The same thing for texts with accents, emoji or another alphabet.
+  function slowprint(text) {
+    const s = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (s.length < 7 || !s.includes(' ') || CHORUS.test(s)) return 0;
+    let n = 2166136261; for (let i = 0; i < s.length; i++) n = Math.imul(n ^ s.charCodeAt(i), 16777619) >>> 0;
+    return n || 1;
+  }
+  // Emails, web addresses, street addresses and long numbers. A text with any of these isn't quoted at all.
+  const PRIVATE = [/@/, /\bwww\.|[\p{L}\d]\.[a-z]{2,10}[\/?:]\S|[\p{L}\d]\.(?:com|net|org|io|co|us|uk|gov|edu|app|me|ly|gg|tv|link|ai|dev)\b/iu, /\p{Nd}{4,}/u, /\p{Nd}(?:[^\p{L}\p{Nd}]{0,3}\p{Nd}){6,}/u,
+    /\b\d{1,5} (?:[a-z]\w{0,30} ){1,3}(?:st|street|ave|avenue|rd|road|blvd|ln|lane|dr|drive|ct|court|way|pl|place)\b/i];
   function quotable(text, flags) {
-    if (flags & (F.HEAVY | F.LINK)) return null;
-    if (SECRET.test(text)) return null;
-    let s = text.replace(/\s+/g, ' ').trim()
-      .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email hidden]')
-      .replace(/\b\d{1,5} (?:[A-Z]\w+ ){1,3}(?:st|street|ave|avenue|rd|road|blvd|ln|lane|dr|drive|ct|court|way|pl|place)\b\.?/gi, '[address hidden]')
-      .replace(/\+?\(?\d[\d\s().-]{5,}\d/g, '[number hidden]')
-      .replace(/\b\d{4,}\b/g, '[number hidden]');
+    if (flags & (F.HEAVY | F.LINK | F.UNREAD)) return null;   // if we can't read it, we can't know it isn't bad news
+    if (SECRET.test(text) || PRIVATE.some(r => r.test(text))) return null;
+    const s = text.replace(/\s+/g, ' ').trim();
     if (s.length < 3) return null;
     return s.length > 110 ? s.slice(0, 107).trimEnd() + '…' : s;
   }
@@ -279,18 +328,23 @@ nifty|x|1.3|clever, useful`;
     deets brekkie bev bevs brewski brewskis zyn zyns vape bong edibles munchies sando`.split(/\s+/);
   const extraAt = new Map(EXTRA.map((w, i) => [w, i]));
   const EXTRA_AT = 20000, SLANG_AT = 30000;   // ids from 30000 up are slang terms, from 20000 up are extra words, below are the model's words
-  function cloudIds(r, text) {
+  function cloudIds(r, text) { return r.cloud !== undefined ? r.cloud : r.cloud = findCloud(r, text); }
+  function findCloud(r, text) {
     if (r.flags & F.HEAVY || SECRET.test(text)) return null;
-    const ids = new Set(), used = new Set();
-    for (const s of r.slang) { ids.add(SLANG_AT + s); for (const w of slang[s].term.split(' ')) used.add(w); }
-    for (const w of r.bits) {
-      const x = extraAt.get(w) ?? (w.length > 3 && !PD_MOOD.id(w) && !single.has(w) ? extraAt.get(w.replace(/([a-z])\1$/, '$1')) : undefined);   // "bangerrr" is "banger"
-      if (x !== undefined) { if (!used.has(w)) ids.add(EXTRA_AT + x); continue; }
-      if (/^[a-z]{3,}$/.test(w) && !FILLER.has(w) && !used.has(w)) { const id = PD_MOOD.id(w); if (id && !single.has(w)) ids.add(id); }
-    }
-    return ids.size ? Uint16Array.from(ids).sort() : null;
+    const ids = [], used = r.slang.length ? new Set() : null, add = id => { if (id && !ids.includes(id)) ids.push(id); };
+    for (const s of r.slang) { add(SLANG_AT + s); for (const w of slang[s].term.split(' ')) used.add(w); }
+    // In another language, a piece of a word can look like an English one ("ana" in "mañana"), so only slang counts there.
+    if (!(r.flags & F.UNREAD)) for (const w of r.bits) if (!used || !used.has(w)) add(once(clouded, w, wordId));
+    return ids.length ? Uint16Array.from(ids).sort() : null;
+  }
+  // The number for one word, or 0 if it doesn't belong in a cloud.
+  function wordId(w) {
+    const known = PD_MOOD.id(w);
+    const x = extraAt.get(w) ?? (w.length > 3 && !known && !single.has(w) ? extraAt.get(w.replace(/([a-z])\1$/, '$1')) : undefined);   // "bangerrr" is "banger"
+    if (x !== undefined) return EXTRA_AT + x;
+    return /^[a-z]{3,}$/.test(w) && !FILLER.has(w) && known && !single.has(w) ? known : 0;
   }
   const cloudWord = id => id >= SLANG_AT ? slang[id - SLANG_AT].term : id >= EXTRA_AT ? EXTRA[id - EXTRA_AT] : PD_MOOD.words()[id - 1];
 
-  return { read, quotable, cloudIds, cloudWord, F, slang, extra: EXTRA, SMS_TAP };
+  return { read, forget: () => { seen.clear(); known.clear(); clouded.clear(); }, quotable, cloudIds, cloudWord, twin, F, slang, extra: EXTRA, SMS_TAP };
 })();

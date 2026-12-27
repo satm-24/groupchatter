@@ -13,6 +13,8 @@ const PD_SQLITE = (() => {
   const MAX_BLOCKS = 48;          // keep at most 48 MB in memory
   const MAX_DEPTH = 24;
   const MAX_TEXT = 1 << 20;       // ignore any single value over 1 MB
+  const MAX_HEAD = 1 << 14;       // a row's list of columns. Real ones are under 200 bytes
+  const MAX_COLS = 2000;          // SQLite's own limit
   const utf8 = new TextDecoder('utf-8');
 
   class BadFile extends Error {
@@ -132,6 +134,7 @@ const PD_SQLITE = (() => {
       if (u32(head, 56) > 1) throw new BadFile('encoding', 'Unexpected text encoding');
       this.read = blockReader(main.readAt, main.size);
       this.pageCount = Math.floor(main.size / this.pageSize);
+      this.biggest = main.size + (wal ? wal.size : 0);   // no single row can be larger than the files it's in
       this.wal = new Map();
       if (wal && wal.size) {
         this.readWalAt = blockReader(wal.readAt, wal.size);
@@ -175,7 +178,7 @@ const PD_SQLITE = (() => {
     }
 
     scanRoot(root, wanted, cb) {
-      const seen = new Set();
+      const seen = new Set(); let last = -Infinity;
       const walk = (n, lo, hi, depth) => {
         if (depth > MAX_DEPTH || seen.has(n)) throw new BadFile('damaged', 'Loop in the file');
         seen.add(n);
@@ -201,6 +204,8 @@ const PD_SQLITE = (() => {
             let c = u16(p, h + 8 + i * 2);
             const [len, a] = varint(p, c); c += a;
             const [rowid, b] = varint(p, c); c += b;
+            if (!(rowid > last)) continue;   // rows only ever go up. A file that points at one row 30,000 times is a trap
+            last = rowid;
             if (wanted && !anyIn(wanted, rowid, rowid)) continue;
             cb(rowid, new Row(this, p, c, len));
           }
@@ -219,6 +224,7 @@ const PD_SQLITE = (() => {
   class Row {
     constructor(db, page, off, len) {
       const U = db.usable, X = U - 35;
+      if (len > db.biggest) throw new BadFile('damaged', 'Row bigger than the file');
       this.db = db; this.len = len;
       let local = len;
       if (len > X) {
@@ -231,13 +237,14 @@ const PD_SQLITE = (() => {
       this.next = len > local ? u32(page, off + local) : 0;
       this.chain = null;
       const [hlen, a] = varint(this.local, 0);
-      if (hlen > len) throw new BadFile('damaged', 'Bad row header');
+      if (hlen > len || hlen > MAX_HEAD) throw new BadFile('damaged', 'Bad row header');
       const head = this.bytes(0, hlen);
       this.types = []; this.offs = [];
       let o = a, at = hlen;
       while (o < hlen) {
         const [t, n] = varint(head, o); o += n;
         this.types.push(t); this.offs.push(at);
+        if (this.types.length > MAX_COLS) throw new BadFile('damaged', 'Too many columns');
         at += t < 5 ? t : t === 5 ? 6 : t === 6 || t === 7 ? 8 : t < 12 ? 0 : (t - (t & 1 ? 13 : 12)) / 2;
       }
     }

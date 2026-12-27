@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { mkdtempSync, openSync, readSync, fstatSync } from 'node:fs';
+import { mkdtempSync, openSync, readSync, fstatSync, rmSync } from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
@@ -45,10 +45,10 @@ await ok('same person on iMessage and SMS becomes one chat', async () => {
   const w = boot(); const [r] = await open(w, 'gist'); const solo = r.rooms.filter(x => !x.group);
   assert.equal(solo.length, 1); assert.equal(solo[0].count, counts[2] + counts[3]); assert.equal(solo[0].people[0].name, 'Theo');
 });
-await ok('phone numbers are masked, 16+ people is refused', async () => {
+await ok('phone numbers are masked, and a group of more than 250 is turned away', async () => {
   const w = boot(); const [r] = await open(w, 'gist'); assert.ok(!JSON.stringify(r).includes('4155550102')); assert.ok(JSON.stringify(r).includes('Number ending 0102'));
-  const big = r.rooms.find(x => x.title === 'Huge Group'); assert.equal(big.size, 21); assert.ok(big.tooBig);
-  assert.equal((await w.call({ type: 'pick', room: big.id }))[0].code, 'too-big');
+  const big = r.rooms.find(x => x.title === 'Huge Group'); assert.equal(big.size, 261); assert.ok(big.tooBig); assert.equal(r.max, 250);
+  assert.equal((await w.call({ type: 'pick', room: big.id }))[0].type, 'error');
 });
 const BACKUP = '31bb7ba8914766d4ba40d6dfb6113c8b614be442';
 await ok('contacts from an iPhone backup name people, and can be added after a chat is open', async () => {
@@ -67,8 +67,47 @@ await ok('numbers match however they were saved, but never by guessing between t
   const w = boot(), look = (saved, handle) => { w.g.Q = JSON.stringify([saved, handle]); return vm.runInContext('(() => { const [a, h] = JSON.parse(Q), b = PD_MESSAGES.nameBook(); for (const [id, n] of a) b.add(id, n); return b.get(PD_MESSAGES.handleKey(h)) || null; })()', w.g); };
   for (const [saved, handle] of [['(415) 555-0101', '+14155550101'], ['555-0101', '+14155550101'], ['06 12 34 56 78', '+33612345678'], ['0412 345 678', '+61412345678'], ['020 7946 0000', '+442079460000'], ['+44 (0)20 7946 0000', '+442079460000'], ['12 34 56 78', '+4712345678'], ['Bea@Example.com', 'bea@example.com']])
     assert.equal(look([[saved, 'Ann']], handle), 'Ann', saved);
+  for (const [saved, handle] of [['+44 020 7946 0000', '+442079460000'], ['0044 20 7946 0000', '+442079460000'], ['011 44 20 7946 0000', '+442079460000'], ['1 415 555 0101', '+14155550101'], ['415-555-0101 x22', '+14155550101'], ['+52 1 55 1234 5678', '+525512345678'], ['+39 06 1234 5678', '+390612345678'], ['+1 415 555 0101', '4155550101']])
+    assert.equal(look([[saved, 'Ann']], handle), 'Ann', saved);
+  // The same last ten digits in another country is another person.
+  for (const [saved, handle] of [['+1 917 555 0101', '+919175550101'], ['+91 91755 50101', '+19175550101'], ['0412 345 678', '+1412345678']]) assert.equal(look([[saved, 'Ann']], handle), null, saved);
+  assert.equal(look([['+14155550101', '415-555-0101']], '+14155550101'), null, 'a number saved as its own name is not a name');
   assert.equal(look([['555-0101', 'Ann'], ['5550101', 'Bob']], '+14155550101'), null);
   assert.equal(look([['+1 212 555 0101', 'Ann']], '+14155550101'), null); assert.equal(look([['0101', 'Ann'], ['911', 'Bob']], '+14155550101'), null);
+});
+const odd = mkdtempSync(join(tmpdir(), 'gc-odd-')); process.on('exit', () => { for (const d of [dir, odd]) rmSync(d, { recursive: true, force: true }); }); execFileSync('python3', [join(root, 'test/make_odd.py'), odd]);
+const oddOpen = async (mode, names = true) => { const w = boot(), [r] = await w.call({ type: 'open', mode, db: w.fileOf(join(odd, 'odd.db')), contacts: names ? [w.fileOf(join(odd, 'odd.vcf'))] : [] }); return { w, r, room: t => r.rooms.find(x => x.title === t) }; };
+const oddPick = async (o, title) => { const [ready] = await o.w.call({ type: 'pick', room: o.room(title).id }), [got] = await o.w.call({ type: 'report', seq: 1, from: 0, to: Date.now() + 1e9 }); assert.equal(got.type, 'report', JSON.stringify(got).slice(0, 200)); return { ready, rep: got.report }; };
+await ok('two people with one name stay two people, in groups and on their own', async () => {
+  const o = await oddOpen('numbers'), { ready, rep } = await oddPick(o, 'Same Name');
+  assert.deepEqual(ready.names.slice(1, 3), ['Alex', 'Alex (2)']); assert.deepEqual(rep.people.map(p => p.msgs), [0, 30, 30, 30]);
+  assert.deepEqual(o.r.rooms.filter(x => !x.group && x.people[0].name === 'Alex').map(x => x.count), [15, 15]);
+  assert.ok(!ready.known[3] && /^Number ending/.test(ready.names[3]), 'a contact saved as a phone number shows as masked');
+});
+await ok('phones that share their last ten digits are not mixed up, with or without contacts', async () => {
+  for (const names of [true, false]) { const { ready, rep } = await oddPick(await oddOpen('receipts', names), 'Same Digits'); assert.equal(ready.names.length, 4); assert.deepEqual(rep.people.map(p => p.msgs), [0, 30, 30, 30]);
+    if (names) for (const a of rep.awards) if (a.quote && /STRANGER/.test(a.quote.text)) assert.notEqual(ready.names[a.quote.who], 'Mom'); }
+});
+await ok('unsent texts and impossible dates are left out', async () => {
+  const o = await oddOpen('gist'), priv = await oddPick(o, 'Private'); assert.equal(priv.rep.total, 103);
+  const dates = await oddPick(o, 'Bad Dates'); assert.equal(dates.rep.total, 20); assert.equal(dates.ready.lost, 5); assert.ok(dates.ready.first > Date.now() - 60 * 864e5);
+});
+await ok('Receipts never quotes unsent, private or unreadable texts', async () => {
+  const o = await oddOpen('receipts'); await oddPick(o, 'Private'); const all = JSON.stringify(o.w.sent);
+  for (const bad of ['UNSENTWORDS', 'SeCrEtTok', 'example.com', '555–01', '01–99', '0 1 9 9', 'kill myself', 'hiv', 'door code', 'Oak Street', '去世', 'abuela']) assert.ok(!all.includes(bad), bad);
+  assert.ok(all.includes('FINETOQUOTE'), 'ordinary texts can still be quoted');
+  const w = boot(), q = t => { w.g.Q = t; return vm.runInContext('PD_LEX.quotable(Q, PD_LEX.read(Q).flags)', w.g); };
+  for (const fine of ["can't make it, my cat is on strike", 'BET. see you at 7', "i'm dying 😂", 'who took the last 3 tacos?']) assert.equal(q(fine), fine);
+});
+await ok('a phone with hundreds of chats still opens its biggest group, and lets no stray names out', async () => {
+  const o = await oddOpen('numbers'); assert.equal(o.r.rooms.length, 1500); assert.ok(o.r.hidden > 50); assert.ok(o.r.unnamed > 1500, 'people in the hidden chats are still counted');
+  const { ready, rep } = await oddPick(o, 'Two Hundred'); assert.equal(ready.names.length, 201); assert.ok(ready.known.slice(1).every(Boolean)); assert.equal(rep.total, 400);
+  const [over] = await o.w.call({ type: 'overlap' }); assert.equal(over.type, 'overlap', JSON.stringify(over).slice(0, 200)); assert.ok(!JSON.stringify(o.w.sent).includes('Quietest Person'));
+});
+await ok('a trapped database that points at one row thousands of times is read once', async () => {
+  const w = boot(); w.g.B = new Uint8Array(4096); const b = w.g.B; b[0] = 0x0d; b[3] = 0x05; b[4] = 0xdc;   // a leaf page with 1,500 entries, all aimed at the same row
+  for (let i = 0; i < 1500; i++) { b[8 + i * 2] = 0x0f; b[9 + i * 2] = 0xf0; } b.set([3, 1, 2, 9, 7], 0xff0);
+  const n = vm.runInContext(`(() => { let n = 0; const d = Object.create(PD_SQLITE.Database.prototype); d.page = () => new Uint8Array(B); d.pageSize = d.usable = 4096; d.biggest = 1e6; d.scanRoot(2, null, () => n++); return n; })()`, w.g); assert.equal(n, 1);
 });
 const REPORT = { type: 'report', seq: 1, from: 0, to: Date.now() + 1e9 };
 for (const mode of ['numbers', 'gist']) await ok(`${mode}: no message text ever leaves the worker`, async () => {

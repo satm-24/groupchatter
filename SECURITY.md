@@ -14,8 +14,10 @@ No outside firm has audited this. Everything below is our own work and our own t
 | Texts leak from the reader to the page | One sealed part of the app opens the file. Its results pass a gate that allows only numbers, names, and single words from our own lists (slang, plus about 11,000 common words for the word clouds). Anything else stops the whole result. | `src/engine/worker.js`. |
 | It reads more than you wanted | You pick one of three settings, a start date, and one chat. Words in other chats are never opened. | See the table below. |
 | Data left behind | No cookies or browser storage; the frame blocks both. The only files it makes are ones you click to save. Erase button, plus a 30 minute idle wipe once your chats are loaded. | Close the tab, open it again, it's blank. |
-| A broken or hostile file | The reader has size and depth limits and stops when something looks wrong. It can't write to your file. | `test/engine.test.mjs` |
-| Copying to a spreadsheet | Names that could run as a formula are made harmless first. | `cell` in `src/ui/book.js` |
+| A broken or hostile file | The reader has size and depth limits and stops when something looks wrong. It can't write to your file. A long read has a Stop button. | `test/engine.test.mjs` |
+| Copying to a spreadsheet | Names that could run as a formula are made harmless first, even if they hide behind a quote mark or an invisible letter. | `test/privacy.test.mjs` |
+| One person's texts shown as someone else's | Phone numbers are matched with their country code, and two contacts with the same name stay two people. | `test/engine.test.mjs` |
+| A friend's guide that isn't what it seems | After the password opens it, its contents are checked piece by piece before anything is drawn. | `test/locked.test.mjs` |
 
 ## The online page is locked differently
 
@@ -43,9 +45,11 @@ This is the single file, so the main locks still apply: no internet requests, sc
 | Common words, for the word clouds | No | Counted one at a time | Counted one at a time |
 | Quotes | No | No | A few short ones, until you close the tab |
 
-Receipts blanks out phone numbers, emails and links, and skips texts about illness, loss or a crisis. That filter is a word list, so it can miss something. Names can be shown as initials or hidden in any setting.
+Receipts never quotes a text with a phone number, email, link, address or long number in it, one that was unsent, one it can't read because it's in another language, or one about illness, loss or a crisis. Parts of that filter are word lists, so it can miss something. With just two people, quotes from a chat that has ended stay hidden until you ask for them. Names can be shown as initials or hidden in any setting.
 
-The word clouds only use words on the app's own list that were in at least 3 texts, and skip texts about illness, loss or a crisis. The order words were said in is thrown away. A common word can still be personal to your group, so look before you share a screenshot. With names set to initials or hidden, anyone's name is kept out of the clouds too.
+The word clouds only use words on the app's own list that were in at least 3 texts, and skip texts about illness, loss or a crisis. The order words were said in is thrown away. A common word can still be personal to your group, so look before you share a screenshot. With names set to initials or hidden, names are kept out of the clouds too: everyone in your chats, plus about 430 common first names. Names that are also everyday words, like Hope or Summer, stay.
+
+A contact saved as a phone number or an email is treated as having no name, so the number isn't shown.
 
 Mood comes from a small AI model built into the file. It runs inside the sealed reader, so no text goes to an AI company.
 
@@ -74,6 +78,9 @@ Texting the file to friends instead avoids all three.
 - **Import test.** A fake Messages file with marker text in every message, run in all three settings on both the single file and the online page. In the first two, no message text appeared anywhere on the page.
 
 - **Online page.** The 32-way leak test covers the single file only. For the online page we ran the 11 tries built into the privacy page, in a test copy of the claude.ai viewer. All 11 were blocked.
+
+- **Privacy test.** Names switched off, tables copied out, and half an hour away, each checked in a real browser with awkward names and people who aren't in the contacts.
+- **Attack review.** We had an AI agent attack the app with hostile files, names and guides. It found no way to get chats off the computer. It did find mix-ups between people, quotes that should have been skipped and files that froze the page. Those are fixed and most have a permanent test. This isn't a substitute for an outside review.
 
 - **Locked guide test.** Made from the same fake file, then unlocked with separate code to look for texts, quotes, numbers and emails. None were there. A wrong password and a file changed by one bit both failed to open. A contacts file in `guides/` stops the build.
 

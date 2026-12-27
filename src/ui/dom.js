@@ -57,7 +57,7 @@ function hint(el, content) {
 }
 /* The little "?" used for every explanation. `lock` marks the ones about privacy. */
 function why(text, lock) {
-  const b = h('button', { type: 'button', class: lock ? 'why lock' : 'why', 'aria-label': (lock ? 'Privacy: ' : 'How this works: ') + text }, lock
+  const b = h('button', { type: 'button', class: lock ? 'why lock' : 'why', 'aria-label': lock ? 'Why this is private' : 'How this works', 'aria-description': text }, lock
     ? s('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d: 'M4 7V5a4 4 0 0 1 8 0v2h1v7H3V7zm2 0h4V5a2 2 0 0 0-4 0z', fill: 'currentColor' })) : '?');
   b.addEventListener('click', e => { e.stopPropagation(); if (tipFor === b && !tip.hidden && b.dataset.pin) { hideTip(); delete b.dataset.pin; } else { showTip(b, text); b.dataset.pin = 1; } });
   return hint(b, text);

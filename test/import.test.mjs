@@ -14,7 +14,7 @@ async function fresh(build) {
   const p = await b.newPage({ viewport: { width: 1280, height: 860 } }), log = { errors: [], asked: [], alerts: 0 };
   p.on('pageerror', e => log.errors.push(e.message)); p.on('dialog', d => { log.alerts++; d.dismiss(); });
   p.on('request', r => { if (!/^(file|data|blob|about):/.test(r.url())) log.asked.push(r.url()); });
-  await p.goto(at(build)); const f = inside(p); await f.click('text=Use my own chat'); return { p, f, log };
+  p.setDefaultTimeout(15000); await p.goto(at(build)); const f = inside(p); await f.click('text=Use my own chat'); return { p, f, log };
 }
 async function mode(m, build) {
   const { p, f, log } = await fresh(build), T = `[${build} ${m}] `;
@@ -23,7 +23,7 @@ async function mode(m, build) {
   await f.click('text=Find my chats'); await f.waitForSelector('#chats');
   const list = await f.locator('#chats').innerText();
   check(list.includes('Canary Club') && !/CANARY\d/.test(list), T + 'chat list shows titles and no texts');
-  check(await f.locator('#chats button', { hasText: 'Huge Group' }).isDisabled(), T + 'a group of more than 15 is switched off');
+  check(await f.locator('#chats button', { hasText: 'Huge Group' }).isDisabled(), T + 'a group of more than 250 is switched off');
   await f.locator('#chats button', { hasText: 'Canary Club' }).click(); await f.waitForSelector('#title', { timeout: 20000 }); await p.waitForTimeout(500);
   await f.click('text=Just show me who won');
   // Everything on the page, attributes included, with every award opened in turn.
@@ -53,13 +53,13 @@ async function mode(m, build) {
   await p.close();
 }
 async function wrongFile(build) {
-  const { p, f, log } = await fresh(build); await f.setInputFiles('#file', join(fx, 'notes.txt')); await f.click('text=Find my chats'); await f.waitForSelector('[role=alert]');
+  const { p, f, log } = await fresh(build); await f.setInputFiles('#file', join(fx, 'notes.txt')); await f.waitForSelector('[role=alert]');
   check(/isn't a Messages file/.test(await f.locator('[role=alert]').innerText()) && !log.errors.length, `[${build}] a wrong file gets a plain explanation`); await p.close();
 }
 // No contacts at first: numbers, then names once the file is added from inside the guide, then one typed by hand.
 async function names(build) {
   const { p, f, log } = await fresh(build), T = `[${build} names] `, one = x => join(fx, x);
-  await f.setInputFiles('#file', ['chat.db', 'chat.db-wal'].map(one)); const drop = await f.locator('#drop').innerText();
+  await f.setInputFiles('#file', ['chat.db', 'chat.db-wal'].map(one)); await f.waitForSelector('text=Find my chats'); const drop = await f.locator('#drop').innerText();
   await f.click('text=Find my chats'); await f.waitForSelector('#chats'); const list = await f.locator('#chats').innerText();
   check(/show up as numbers/.test(drop) && /Number ending/.test(list) && /doesn't save names/.test(list), T + 'numbers are explained before and after opening');
   await f.locator('#chats button', { hasText: 'Canary Club' }).click(); await f.waitForSelector('#title', { timeout: 20000 });
@@ -81,5 +81,15 @@ async function red(build) {
   for (let k = 0; k < all; k++) { await chips.nth(k).click(); if (await f.locator('.cloud .one').count() && /Red words are ones/.test(await f.locator('.said').innerText())) good++; }
   check(all > 2 && good === all, `[${build} sample] every word cloud has red words and says what they mean`); await p.close();
 }
-for (const build of ['groupchatter.html', 'online.html']) await Promise.all(['numbers', 'gist', 'receipts'].map(m => mode(m, build)).concat(wrongFile(build), names(build), red(build)));
+// A slip shouldn't cost you the guide: a file dropped in the wrong place, the back button, or a long read you want to stop.
+async function slips(build) {
+  const { p, f, log } = await fresh(build), T = `[${build} slips] `, asked = []; p.removeAllListeners('dialog'); p.on('dialog', d => { asked.push(d.type()); d.accept(); });
+  const drop = async (sel, name, body) => { const dt = await f.evaluateHandle(([n, t]) => { const d = new DataTransfer(); d.items.add(new File([t], n)); return d; }, [name, body]); await f.dispatchEvent(sel, 'drop', { dataTransfer: dt }); };
+  await drop('h1', 'photo.jpg', 'not a database'); await f.waitForSelector('[role=alert]'); check(/isn't a Messages file/.test(await f.locator('[role=alert]').innerText()), T + 'a file dropped beside the box is still looked at');
+  await f.setInputFiles('#file', ['chat.db', 'chat.db-wal'].map(x => join(fx, x))); await f.click('text=Find my chats'); await f.locator('#chats button', { hasText: 'Canary Club' }).click(); await f.waitForSelector('#title');
+  await drop('#title', 'photo.jpg', 'x'); await p.waitForTimeout(200); check(await f.locator('#title').count() === 1 && p.url().startsWith(at(build)), T + 'dropping a file on an open guide does nothing');
+  await p.reload(); check(asked.join() === 'beforeunload', T + 'reloading with a guide open asks first ' + asked);
+  await p.reload(); check(asked.length === 1 && !log.errors.length, T + 'and doesn\'t ask when nothing is open ' + log.errors); await p.close();
+}
+for (const build of ['groupchatter.html', 'online.html']) await Promise.all(['numbers', 'gist', 'receipts'].map(m => mode(m, build)).concat(wrongFile(build), names(build), red(build), slips(build)));
 await b.close(); console.log(bad ? `${bad} FAILED` : 'All clear'); process.exit(bad ? 1 : 0);
