@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- The rules the browser enforces on this page. "none" means no internet in any form.
      Only the exact scripts and styles below may run, checked by fingerprint. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9BJgmEzrVa03OvqVTAGAK68H5nkKijA1tXTU3F7fCPc=' 'sha256-uV6bWgEYSXs8QlhzakXLRUZn7sIhEN808y7bBsona1I='; style-src 'sha256-qgvuvG8RCGtss9gWotyLIjx8NJqzuoNlSg1KQiaXuW4=' 'sha256-5vrNeeqFnV8UHcJjvWYyYpY46W4JPgKl1OI0ICGY8JY='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types groupchatter">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9BJgmEzrVa03OvqVTAGAK68H5nkKijA1tXTU3F7fCPc=' 'sha256-uV6bWgEYSXs8QlhzakXLRUZn7sIhEN808y7bBsona1I='; style-src 'sha256-qgvuvG8RCGtss9gWotyLIjx8NJqzuoNlSg1KQiaXuW4=' 'sha256-rlu0ec1uXk5Izn64NIwO8lxOTpbkDbQfgr9WU4R/uIE='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types groupchatter">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -90,6 +90,10 @@ h2 .why{vertical-align:.45em;margin-left:12px}
 #bar .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:9px}
 .pickchat,.field{min-height:44px;border:2px solid var(--ink);border-radius:22px;background:var(--white);padding:6px 16px;font-size:17px;font-weight:700}
 .pickchat{max-width:250px}
+/* Browsers put their own arrow right against the edge, so this draws one: two short strokes that meet in a V. */
+select{appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis}
+select.pickchat,select.field{padding-right:42px;background:linear-gradient(45deg,transparent 41%,var(--ink) 42% 58%,transparent 59%) right 24px top calc(50% + 1px)/8px 8px no-repeat,linear-gradient(-45deg,transparent 41%,var(--ink) 42% 58%,transparent 59%) right 17px top calc(50% + 1px)/8px 8px no-repeat,var(--white)}
+@media(forced-colors:active){select{appearance:auto;-webkit-appearance:auto}}
 .seg{display:flex;border:2px solid var(--ink);border-radius:22px;overflow:hidden;background:var(--white)}
 .seg button{border:0;background:none;min-height:40px;padding:4px 15px;font-weight:700;font-size:17px;border-left:2px solid var(--soft)}
 .seg button:first-child{border-left:0}
