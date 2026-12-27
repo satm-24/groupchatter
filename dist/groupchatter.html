@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- The rules the browser enforces on this page. "none" means no internet in any form.
      Only the exact scripts and styles below may run, checked by fingerprint. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9BJgmEzrVa03OvqVTAGAK68H5nkKijA1tXTU3F7fCPc=' 'sha256-WEfFOmnDwYYlyPVvTCA1qvpIHBkezRWl6/NlQZrNTJU='; style-src 'sha256-qgvuvG8RCGtss9gWotyLIjx8NJqzuoNlSg1KQiaXuW4=' 'sha256-rlu0ec1uXk5Izn64NIwO8lxOTpbkDbQfgr9WU4R/uIE='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types groupchatter">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9BJgmEzrVa03OvqVTAGAK68H5nkKijA1tXTU3F7fCPc=' 'sha256-SVAUTgyCd0fWllESIw8wC8MObuE3qpcpQ8NT5fHC8G8='; style-src 'sha256-qgvuvG8RCGtss9gWotyLIjx8NJqzuoNlSg1KQiaXuW4=' 'sha256-rlu0ec1uXk5Izn64NIwO8lxOTpbkDbQfgr9WU4R/uIE='; connect-src 'none'; worker-src blob:; img-src data: blob:; font-src data:; media-src 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types groupchatter">
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2382,7 +2382,7 @@ function home() {
         h('div', {}, h('h3', {}, 'Superlatives'), h('p', {}, 'Most likely to cancel. Class clown. Certified hater. Guess who won first, then see the proof.')),
         h('div', {}, h('h3', {}, 'Who flocks together'), h('p', {}, 'A map of who answers who, plus the other group chats you share.')),
         h('div', {}, h('h3', {}, 'Field notes'), h('p', {}, 'Every number behind it, for any dates you pick. Sort it, or copy it into a spreadsheet.'))),
-      h('p', { class: 'lead', css: { 'margin-top': '34px' } }, 'It gets slang like "bet", "wyd" and "no cap".'))),
+      h('p', { class: 'lead', css: { 'margin-top': '34px' } }, 'It uses sentiment analysis to tell the happy texts from the complaints and the everyday stuff. That\'s a small AI model, and it runs right here in your browser.'))),
     h('section', { class: 'pine page' }, h('div', { class: 'wrap' }, h('h2', {}, 'You decide how close it looks'), h('p', { class: 'lead' }, 'Pick one before you open your chat. All three run on your computer and nowhere else.'),
       h('div', { class: 'trio' }, Object.entries(MODES).map(([k, m]) => h('div', {}, viewPic(k), h('h3', {}, m.name + (k === 'gist' ? ' (our pick)' : '')), h('p', {}, m.far)))),
       h('div', { class: 'row', css: { 'margin-top': '36px' } }, h('button', { class: 'btn', type: 'button', onclick: () => go('safety') }, 'See exactly how it stays private'))))
