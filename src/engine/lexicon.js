@@ -1,11 +1,11 @@
-/* Reads one message and returns numbers about it. No network, no AI model.
+/* Reads one message and returns numbers about it. No network.
  *
- * Mood is a word-and-emoji score. It handles slang flips ("sick", "dead 💀"), negation
- * ("not bad"), boosters ("lowkey", "so") and stretched words ("sooooo"). It will not
- * catch sarcasm, and the app says so.
+ * Mood comes from the model in mood.js. The slang list below adds what the model is too old to
+ * know ("cooked", "bussin", "ate that"). Plans, cancelling and the rest are phrase matching.
+ * It will not reliably catch sarcasm, and the app says so.
  */
 const PD_LEX = (() => {
-  // term | generation (z = Gen Z, m = Millennial, x = older) | mood -3..3 | what it means
+  // term | generation (z = Gen Z, m = Millennial, x = older) | mood -3..3 | what it means (a note for whoever edits this list, never shown)
   const SLANG_SRC = `
 lowkey|z|0|kind of, quietly
 highkey|z|0|very, openly
@@ -141,37 +141,21 @@ hang in there|x|0.8|keep going
 right on|x|1.2|yes, agreed
 nifty|x|1.3|clever, useful`;
 
-  const POS = {
-    3: 'love loved amazing incredible perfect obsessed adore brilliant ecstatic',
-    2: 'great awesome happy excited beautiful best wonderful fantastic fun congrats congratulations proud yay gorgeous delicious hilarious thrilled blessed grateful lovely iconic legend stunning sweetest fabulous delightful superb dream',
-    1: 'good nice thanks thank glad cool cute yes yeah yep yup hope haha hahaha hahahaha hehe funny win won better sweet enjoy enjoyed fine pretty warm safe easy ready sure welcome appreciate helpful cozy comfy tasty lucky smart kind fresh solid sick insane crazy fire dope lit chill relaxing works sounds please hug miss celebrate birthday'
-  };
-  const NEG = {
-    3: 'hate hated awful terrible horrible worst disgusting furious miserable devastated',
-    2: 'angry sad upset annoying annoyed mad sucks suck stupid ugly gross ruined broken crying disaster nightmare scared depressing dreading exhausted rude pissed failed fail toxic trash garbage unbearable pathetic ridiculous stressed',
-    1: 'bad tired sorry no nope nah late boring bored sick_ill cold wrong hard problem problems worried stress stressful weird lost missed unfortunately ugh meh hurts hurt pain busy rain expensive lame confused disappointed worse slow stuck forgot cancel cancelled canceled traffic hungover headache'
-  };
-  const EMOJI = {
-    '❤': 2, '😍': 2.4, '🥰': 2.4, '😘': 2, '💕': 2, '💖': 2, '🎉': 2, '🥳': 2.2, '😊': 1.6, '😁': 1.6, '😄': 1.6, '😀': 1.4,
-    '🙌': 1.8, '👏': 1.4, '🔥': 1.6, '💯': 1.4, '✨': 1.2, '🫶': 2, '🤗': 1.8, '😎': 1.2, '🤩': 2, '💪': 1.2, '🥹': 1.2, '☀': 0.8,
-    '😂': 1.4, '🤣': 1.5, '😭': 0.7, '💀': 0.7, '☠': 0.6, '😅': 0.5, '😹': 1.2, '👍': 0.3, '👌': 0.8, '🙏': 0.8, '😌': 0.8, '🌻': 0.8, '🌸': 0.8, '😋': 1.2,
-    '😡': -2.4, '🤬': -2.6, '😠': -2, '😤': -1.2, '🙄': -1.4, '😒': -1.6, '😞': -1.6, '😢': -1.6, '😔': -1.5, '👎': -1.6, '😩': -1, '😫': -1.2, '😖': -1.4,
-    '💔': -2, '🤢': -1.8, '🤮': -2, '😬': -0.6, '😐': -0.7, '😑': -0.9, '🤡': -0.8, '🤦': -1, '😕': -1, '☹': -1.4, '🥲': -0.4, '😷': -0.8, '🤒': -1, '🖕': -2
-  };
-  const BOOST = { so: 1.3, very: 1.3, really: 1.3, super: 1.4, literally: 1.2, highkey: 1.3, lowkey: 0.8, kinda: 0.7, absolutely: 1.4, extremely: 1.5, too: 1.1, truly: 1.3, hella: 1.4, mad: 1.2, deadass: 1.2 };
   const NOT = new Set('not no never dont doesnt didnt isnt wasnt arent werent cant couldnt wont wouldnt aint without hardly barely'.split(' '));
-
-  const words = new Map();
-  for (const [w, s] of Object.entries(POS)) for (const t of s.split(' ')) words.set(t, +w);
-  for (const [w, s] of Object.entries(NEG)) for (const t of s.split(' ')) words.set(t, -w);
 
   const slang = [], single = new Map(), multi = new Map();
   for (const line of SLANG_SRC.trim().split('\n')) {
-    const [term, gen, mood, meaning] = line.split('|');
-    const id = slang.push({ term, gen, mood: +mood, meaning }) - 1;
+    const [term, gen, mood] = line.split('|');
+    const id = slang.push({ term, gen, mood: +mood }) - 1;
     (term.includes(' ') ? multi : single).set(term, id);
   }
   const multiRe = new RegExp('(?<![a-z])(?:' + [...multi.keys()].sort((a, b) => b.length - a.length).join('|') + ')(?![a-z])', 'g');
+
+  // Newer slang nudges the score most. The model has met more of the older words.
+  const nudge = id => slang[id].mood * (slang[id].gen === 'z' ? 1.2 : 0.6);
+  // Sayings that mean the opposite of what their words suggest, and one-word replies that carry no mood at all.
+  const PRAISE = /\b(?:is|was|its|thats) (?:so |straight |actually |absolute )?fire\b|\b(?:this|that|it)(?: \w+)? (?:is|was) (?:so )?sick\b|\bthats (?:so )?sick\b|\bnot (?:too |that |half )?bad\b/;
+  const JOKING = /\bim (?:dead|crying|screaming|weak)\b(?! (?:tired|serious|inside|broke))/, PLAIN = /^(?:o?k|kk|okay|yes|yeah|yea|yep|yup|sure|no|nah|nope|idk|maybe|same)[\s!?]*$/;
 
   const emojiRe = /\p{Extended_Pictographic}/gu;
 
@@ -199,7 +183,7 @@ nifty|x|1.3|clever, useful`;
   const SIGNOFF = re(`(?:^|\\s)(?:love|xoxo|hugs|best|sincerely|from),? (?:mom|dad|grandma|grandpa|nana|papa|aunt \\w+|uncle \\w+|your (?:mother|father))\\b|\\blove,? \\w+ ?$`);
 
   // Flags, packed into one number per message.
-  const F = { PLAN: 1, MAYBE: 2, CANCEL: 4, DOWN: 8, LAUGH: 16, HEAVY: 32, CAPS: 64, FORMAL: 128, QUESTION: 256, LINK: 512 };
+  const F = { PLAN: 1, MAYBE: 2, CANCEL: 4, DOWN: 8, LAUGH: 16, HEAVY: 32, CAPS: 64, FORMAL: 128, QUESTION: 256, LINK: 512, GRIPE: 1024 };
 
   const squash = s => s.replace(/([a-z])\1{2,}/g, '$1$1');
 
@@ -209,13 +193,13 @@ nifty|x|1.3|clever, useful`;
     const flat = plain.replace(/'/g, '');
     const low = squash(flat.toLowerCase());
     const toks = low.match(/[a-z]+/g) || [];
-    let flags = 0, score = 0, hits = 0;
+    let flags = 0, hint = 0;
     const slangIds = [];
 
-    for (const m of low.matchAll(multiRe)) { const id = multi.get(m[0]); slangIds.push(id); score += slang[id].mood; if (slang[id].mood) hits++; }
+    for (const m of low.matchAll(multiRe)) { const id = multi.get(m[0]); slangIds.push(id); hint += nudge(id); }
     // A phrase like "ate that" counts once, so its words are not read again on their own.
     const rest = slangIds.length ? low.replace(multiRe, ' ').match(/[a-z]+/g) || [] : toks;
-    let boost = 1, notFor = 0;
+    let notFor = 0;
     for (let i = 0; i < rest.length; i++) {
       let w = rest[i];
       let id = single.get(w);
@@ -223,27 +207,20 @@ nifty|x|1.3|clever, useful`;
       // "ate" is only slang when it is not about food, "cap" and "ts" only on their own terms.
       if (id !== undefined && (w === 'ate') && !/\bate(?: that)?\s*$|\b(?:she|he|they|you|u) ate\b(?! (?:the|a|my|at|some|all|too|breakfast|lunch|dinner))/.test(low)) id = undefined;
       if (id !== undefined && (w === 'swell' || w === 'goals' || w === 'shade') && toks.length > 8) id = undefined;
-      let v = 0;
-      if (id !== undefined) { slangIds.push(id); v = slang[id].mood; }
-      else v = words.get(w) || words.get(w.replace(/([a-z])\1/g, '$1')) || 0;
-      if (NOT.has(w)) { notFor = 3; if (w !== 'no') v = 0; }
-      if (v) {
-        v *= boost;
-        if (notFor > 0 && w !== 'no') v *= -0.7;
-        score += v; hits++;
-      }
-      boost = BOOST[w] || BOOST[w.replace(/([a-z])\1/g, "$1")] || 1;
-      if (!NOT.has(w)) notFor--;
+      if (id !== undefined) { slangIds.push(id); hint += nudge(id) * (notFor > 0 ? -0.7 : 1); }
+      if (NOT.has(w)) notFor = 3; else notFor--;
     }
-    const emojis = plain.match(emojiRe) || [];
-    const gloomy = score < -1;
-    for (const e of emojis.slice(0, 6)) {
-      let v = EMOJI[e] || 0;
-      if ((e === '😭' || e === '💀') && gloomy) v = -0.6;     // crying for real, not laughing
-      if (v) { score += v; hits++; }
+    const emojis = plain.match(emojiRe) || [], bits = PD_MOOD.split(raw);
+    let mood = 0;
+    if (PRAISE.test(low)) hint += 2;
+    if (JOKING.test(low)) hint += 1.5; else if (LAUGH.test(low)) hint += 0.8;
+    if (bits.length && !PLAIN.test(low)) {
+      const [bad, flat, good, gripe] = PD_MOOD.score(bits), neither = flat - Math.abs(hint) / 2, b = bad - hint, g = good + hint, e = [b, neither, g].map(Math.exp), all = e[0] + e[1] + e[2];
+      // Plain texts count as neither, so they stay at exactly 0.
+      if (Math.max(b, g) > neither) mood = (e[2] - e[0]) / all;
+      if (gripe - hint > PD_MOOD.cut() && g < Math.max(b, neither)) flags |= F.GRIPE;
     }
-    if (/!/.test(raw) && score > 0) score *= 1.15;
-    if (/^(?:k|ok|okay|fine|sure|whatever)\.$/i.test(raw.trim())) { score = -0.8; hits = 1; }
+    if (/^(?:k|ok|okay|fine|sure|whatever)\.$/i.test(raw.trim())) { mood = -0.5; flags |= F.GRIPE; }
 
     if (PLAN.some(r => r.test(low))) flags |= F.PLAN;
     if (MAYBE.test(low)) flags |= F.MAYBE;
@@ -259,8 +236,8 @@ nifty|x|1.3|clever, useful`;
     // Texts written like a letter: signed, trailing dots, or a capital and a full stop.
     if (SIGNOFF.test(low) || /\w\.{3,}|…/.test(raw) || (/^[A-Z]/.test(raw.trim()) && /[a-z]\.\s*$/.test(raw) && toks.length >= 3)) flags |= F.FORMAL;
 
-    const mood = hits ? Math.max(-1, Math.min(1, score / Math.sqrt(score * score + 6))) : 0;
-    return { mood: flags & F.HEAVY ? 0 : mood, flags, words: toks.length, slang: slangIds, emojis };
+    if (flags & F.HEAVY) { mood = 0; flags &= ~F.GRIPE; }
+    return { mood, flags, bits, words: toks.length, slang: slangIds, emojis };
   }
 
   /* Quotes are only ever kept in "Receipts" mode, and only after this. */
@@ -277,5 +254,24 @@ nifty|x|1.3|clever, useful`;
     return s.length > 110 ? s.slice(0, 107).trimEnd() + '…' : s;
   }
 
-  return { read, quotable, F, slang, SMS_TAP };
+  /* Words for the word clouds. A word only counts if it's on the app's own list: the common words the
+   * mood model learned, plus the slang above. Filler is left out. So are texts about illness, loss or a
+   * crisis, and texts that look like they hold a password or an address. What comes back is one number
+   * per word, sorted, so the order they were said in is gone. */
+  const FILLER = new Set(`the and for you your yours youre youll youve youd that thats this these those with was were are arent isnt wasnt but not have has had havent hasnt havnt having its itll she her hers shes him his hes they them their theyre theyll theyve theyd our ours ourselves
+    what whats when where wheres which who whos whom why how hows all any anything anyone some something someone every everything each few more most much many other others another such only own same than then there theres here heres too very can cant cannot could couldnt will wont would wouldnt should shouldnt shall may might must
+    did didnt does doesnt dont doing done got get gets getting gotta gonna going goes went gone wanna want wants wanted let lets like just also even ever still yet already about above after again against because been before being below between both down during from further into off once out over through under until while with without
+    about around back well really one two way ive ill ima ims were weve wed now him yes yeah yep yup nope okay sure see saw seen say says said saying tell told know knew known think thought thinking thing things make makes made making take takes took come comes came coming put use used need needs needed look looks looking lot lots bit kind sort maybe actually probably though tho through anyway else
+    per via etc mine myself yourself himself herself itself themselves upon since thru nor yall gon aint isn don didn doesn wasn couldn wouldn shouldn hasn haven aren amp name religion ones cuz cause ok kk ya yea ye oh ohh ah uh um hmm mm hey hi hello right good time day today`.split(/\s+/));
+  const SLANG_AT = 30000;   // ids from here up are slang terms, below are the model's words
+  function cloudIds(r, text) {
+    if (r.flags & F.HEAVY || SECRET.test(text)) return null;
+    const ids = new Set(), used = new Set();
+    for (const s of r.slang) { ids.add(SLANG_AT + s); for (const w of slang[s].term.split(' ')) used.add(w); }
+    for (const w of r.bits) if (/^[a-z]{3,}$/.test(w) && !FILLER.has(w) && !used.has(w)) { const id = PD_MOOD.id(w); if (id && !single.has(w)) ids.add(id); }
+    return ids.size ? Uint16Array.from(ids).sort() : null;
+  }
+  const cloudWord = id => id >= SLANG_AT ? slang[id - SLANG_AT].term : PD_MOOD.words()[id - 1];
+
+  return { read, quotable, cloudIds, cloudWord, F, slang, SMS_TAP };
 })();

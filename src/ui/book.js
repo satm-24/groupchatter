@@ -47,8 +47,8 @@ function paintBook() {
   if (S.who !== null && !S.report.people[S.who].msgs) S.who = null;
   S.guess = S.guess || newBallot();
   const order = ballotOrder(); if (!order.includes(S.guess.at)) S.guess.at = order[0];
-  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), vocabPage(), h('section', { id: 'cards', class: 'paper page' }), !S.shared && h('section', { id: 'shared', class: 'moss page' }), endPage()]);
-  paintSuper(); paintPond(); paintWhen(); paintCards(); paintShared();
+  paint(el, [flockPage(), h('section', { id: 'super', class: 'paper page' }), moodPage(), h('section', { id: 'pond', class: 'paper page' }), h('section', { id: 'when', class: 'night page' }), h('section', { id: 'vocab', class: 'ochre page' }), h('section', { id: 'cards', class: 'paper page' }), !S.shared && h('section', { id: 'shared', class: 'moss page' }), endPage()]);
+  paintSuper(); paintPond(); paintWhen(); paintVocab(); paintCards(); paintShared();
 }
 
 /* ---------- the flock ---------- */
@@ -147,7 +147,7 @@ function paintSuper() {
 /* ---------- mood ---------- */
 const lockedNote = what => S.shared ? h('div', { class: 'note' }, h('p', {}, `${S.names[0]} made this from just the numbers. The words were never opened, so there's no ${what}.`)) : h('div', { class: 'note' }, h('p', {}, `You picked Just the numbers, so the words were never opened and there's no ${what}.`), h('button', { class: 'link', type: 'button', onclick: privacyDialog }, 'Change what it reads'));
 function moodPage() {
-  const head = h('div', { class: 'head' }, h('div', {}, h('h2', {}, S.report.mode === 'numbers' ? 'Songs and squawks' : 'Who sings and who squawks', why('Each text gets a small score from its words and emoji. Slang counts: "you ate that" is good, "mid" is bad. Plain texts like "ok, on my way" count as neither. Sarcasm can fool it, and anything about illness, loss or a crisis is left out.')), S.report.mode !== 'numbers' && h('p', { class: 'lead' }, moodLine())));
+  const head = h('div', { class: 'head' }, h('div', {}, h('h2', {}, S.report.mode === 'numbers' ? 'Songs and squawks' : 'Who sings and who squawks', why('A small AI model inside the app reads each text and decides if it sounds happy, like a complaint, or neither. It learned from about 90,000 posts that people labelled by hand, plus our own list for newer slang. Sad texts don\'t count as grumpy. Sarcasm can fool it, and anything about illness, loss or a crisis is left out.')), S.report.mode !== 'numbers' && h('p', { class: 'lead' }, moodLine())));
   return section('mood', 'moss', head, S.report.mode === 'numbers' ? lockedNote('mood score') : moodBars(present().slice().sort((a, b) => b.mood - a.mood)));
 }
 function moodLine() {
@@ -189,12 +189,26 @@ function paintWhen() {
 }
 
 /* ---------- common calls ---------- */
-const GEN = { z: 'Gen Z', m: 'Millennial', x: 'Old school' };
-function vocabPage() {
-  const V = S.report.vocab;
-  const top = v => { const i = v.by.indexOf(Math.max(...v.by)); return h('div', { class: 'who' }, h('span', {}, h('strong', {}, nm(i)), h('br'), `${num(v.by[i])} of ${num(v.n)}`), birdOf(i)); };
-  return section('vocab', 'ochre', h('div', { class: 'head' }, h('div', {}, h('h2', {}, 'Common calls', why('Only words on our own slang list are counted, about 130 of them from three generations. No other words are ever listed here.', true)), h('p', { class: 'lead' }, 'The words this chat runs on, who says each one most, and what they mean if you\'re the parent in the group.'))),
-    S.report.mode === 'numbers' ? lockedNote('slang list') : V.length ? h('ul', { class: 'vocab' }, V.map(v => h('li', {}, h('div', {}, h('span', { class: 't' }, v.term), h('p', {}, v.meaning, '. ', h('span', { class: 'small' }, GEN[v.gen] + '.'))), top(v)))) : h('p', {}, 'No slang in these dates. Very mature of you.'));
+// Outside "Names shown", a word that is part of anyone's name stays out of the cloud too.
+const nameWords = () => new Set(S.show === 'names' ? [] : [...S.names.slice(S.shared ? 0 : 1), ...Object.values(S.alias), ...S.rooms.flatMap(r => r.people.map(p => p.name))].flatMap(n => n.toLowerCase().split(/[^a-z]+/)).filter(Boolean));
+function cloudFor(who) {
+  const C = S.report.cloud, hide = nameWords();
+  return (who === null ? C.all : C.each[who]).map(k => C.words[k]).filter(v => !hide.has(v.w)).map(v => ({ ...v, size: who === null ? v.n : v.by[who] }));
+}
+function paintVocab() {
+  const el = $('vocab'); if (!el) return;
+  if (S.report.mode === 'numbers') { paint(el, h('div', { class: 'wrap' }, h('h2', { css: { 'margin-bottom': '26px' } }, 'Common calls'), lockedNote('word cloud'))); return; }
+  const ps = present(); if (S.cloud !== null && !ps.some(p => p.i === S.cloud)) S.cloud = null;
+  const who = S.cloud, list = cloudFor(who), pick = list.find(v => v.w === S.word);
+  const chip = (id, t) => h('button', { type: 'button', 'data-k': 'cloud' + id, 'aria-pressed': String(who === id), onclick: () => { S.cloud = id; S.word = null; paintVocab(); } }, t);
+  const sayers = v => v.by.map((n, i) => [n, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]);
+  paint(el, h('div', { class: 'wrap' }, h('div', { class: 'head', css: { 'margin-bottom': '18px' } }, h('div', {}, h('h2', {}, 'Common calls', why('Only single words on the app\'s own list of common words and slang can show up here, once they\'ve been in at least 3 texts. Whole texts never leave the reader. Filler like "the" is left out, and so is anything from texts about illness, loss or a crisis.', true)),
+      h('p', { class: 'lead' }, 'The bigger the word, the more texts it was in. Tap one to see who says it.'))),
+    h('div', { class: 'chips', role: 'group', 'aria-label': 'Whose words' }, chip(null, 'Whole chat'), ps.map(p => chip(p.i, nm(p.i)))),
+    list.length < 4 ? h('p', { class: 'lead', css: { 'margin-top': '30px' } }, `Not enough repeated words ${who === null ? 'in these dates' : 'from ' + nm(who) + ' in these dates'} to make a cloud.`) : [
+      wordCloud(list, who === null ? 'Most used words in the whole chat' : `Words ${nm(who)} ${isYou(who) ? 'use' : 'uses'} most`, S.word, w => { S.word = S.word === w ? null : w; paintVocab(); }),
+      h('div', { class: 'said', role: 'status' }, pick ? [birdOf(sayers(pick)[0][1]), h('p', {}, h('strong', {}, `"${pick.w}"`), ` was in ${plural(pick.n, 'text')}. `, sayers(pick).slice(0, 4).map(([n, i]) => `${nm(i)} ${num(n)}`).join(', ') + '.')]
+        : [who !== null && birdOf(who), h('p', {}, h('span', { class: 'swatch', 'aria-hidden': 'true' }), who === null ? 'Red words mostly come from one person.' : `Red words mostly come from ${nm(who)}.`)])]));
 }
 
 /* ---------- field notes ---------- */

@@ -1,6 +1,6 @@
 /* Locked guides: a finished guide, scrambled with a password, so friends can open it without a Messages file.
  *
- * What goes in: the counts behind one chat's guide, and the names as they're shown on screen.
+ * What goes in: the counts behind one chat's guide, the single words in its word clouds, and the names as they're shown on screen.
  * What never goes in: texts, quotes, phone numbers, emails, the contacts file, or your other chats.
  *
  * A locked guide may sit on a public website, where anyone can download it and guess at it for years. So the app picks the
@@ -33,7 +33,7 @@ const Lock = (() => {
   async function open(box, pass) {
     let g;
     try { g = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unpack(box.iv) }, await key(pass, unpack(box.salt), 'decrypt'), unpack(box.data)))); } catch (e) { return null; }
-    const n = g.names.length;
+    const n = g.names.length; for (const r of Object.values(g.reports)) if (!r.cloud) r.cloud = oldCloud(r.vocab || [], n);
     return g.v === 1 && n > 1 && g.names.every(x => typeof x === 'string') && g.birds.length === n && g.birds.every(b => Object.hasOwn(Birds.LIST, b)) && Object.hasOwn(MODES, g.mode)
       && SAVED.every(r => g.reports[r].people.length === n) ? g : null;
   }
@@ -42,6 +42,17 @@ const Lock = (() => {
 
 const SAVED = ['30', '182', '365', 'all'];
 const unnamed = () => S.names.map((_, i) => i).filter(i => !S.known[i] && !S.alias[i]);
+// The word clouds as they look on screen: if names are switched off, words that are part of a name don't go in the file at all.
+function safeCloud(C) {
+  const hide = nameWords(), at = new Map(), words = C.words.filter((v, k) => !hide.has(v.w) && at.set(k, at.size));
+  const keep = l => l.filter(k => at.has(k)).map(k => at.get(k));
+  return { words, all: keep(C.all), each: C.each.map(keep) };
+}
+// Guides made before the word clouds had a slang list instead. That becomes a small cloud, so they still open.
+function oldCloud(vocab, n) {
+  const all = vocab.map((_, k) => k), words = vocab.map(v => ({ w: v.term, n: v.n, by: v.by }));
+  return { words, all: all.slice().sort((a, b) => words[b].n - words[a].n), each: Array.from({ length: n }, (_, i) => all.filter(k => words[k].by[i]).sort((a, b) => words[b].by[i] - words[a].by[i])) };
+}
 // Everything a locked guide holds. If it isn't listed here, it isn't in the file.
 async function snapshot(me) {
   const blanks = unnamed(), room = theRoom();
@@ -50,7 +61,7 @@ async function snapshot(me) {
   const mode = S.mode === 'receipts' ? 'gist' : S.mode, reports = {}, birds = S.birds.slice(), { first, last } = S;
   for (const k of SAVED) {
     const r = await reportFor(k);
-    reports[k] = { mode, from: r.from, to: r.to, total: r.total, before: r.before, first: r.first, last: r.last, reply: r.reply, weeks: r.weeks, streak: r.streak, busiest: r.busiest, activeDays: r.activeDays, planCount: r.planCount, vocab: r.vocab,
+    reports[k] = { mode, from: r.from, to: r.to, total: r.total, before: r.before, first: r.first, last: r.last, reply: r.reply, weeks: r.weeks, streak: r.streak, busiest: r.busiest, activeDays: r.activeDays, planCount: r.planCount, cloud: safeCloud(r.cloud),
       people: r.people.map((p, i) => ({ ...p, name: names[i] })), awards: r.awards.map(a => ({ ...a, quote: null })) };
   }
   return { v: 1, made: Date.now(), title, mode, names, birds, first, last, reports };
@@ -90,8 +101,8 @@ function lockDialog() {
     box.querySelector('h2').focus();
   };
   put(box, shutter(box), h('h2', {}, 'Let friends open this guide'), h('p', { css: { 'margin-top': '10px' } }, 'This saves a locked copy of this one guide. Friends open it on any phone or computer with a password. They don\'t need a Messages file.'),
-    h('div', { class: 'how' }, h('div', {}, h('h3', {}, 'What\'s in it'), h('p', {}, S.mode === 'numbers' ? 'Names as you see them now, birds, awards and all the counts.' : 'Names as you see them now, birds, awards, moods, slang and all the counts.')),
-      h('div', {}, h('h3', {}, 'What\'s not'), h('p', {}, 'No texts, no quotes, no phone numbers, none of your contacts file and nothing about your other chats.'))),
+    h('div', { class: 'how' }, h('div', {}, h('h3', {}, 'What\'s in it'), h('p', {}, S.mode === 'numbers' ? 'Names as you see them now, birds, awards and all the counts.' : 'Names as you see them now, birds, awards, moods, the word clouds and all the counts.')),
+      h('div', {}, h('h3', {}, 'What\'s not'), h('p', {}, 'No whole texts, no quotes, no phone numbers, none of your contacts file and nothing about your other chats.'))),
     blanks > 0 && h('p', { class: 'note small' }, h('strong', {}, `${plural(blanks, 'person has', 'people have')} no name yet.`), ' Your friends will see "Unnamed A". To fix it, close this and click their bird.'),
     h('label', { for: 'myname', css: { display: 'block', 'font-weight': 700, margin: '22px 0 8px' } }, 'Your name'), h('div', { class: 'row' }, onEnter(me, () => make.click()), make), said,
     h('p', { class: 'small', css: { 'margin-top': '14px' } }, 'It\'s about your friends too, so check they\'re fine with it.'));

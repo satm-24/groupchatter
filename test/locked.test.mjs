@@ -21,6 +21,12 @@ async function unlock(box, pass) {
   const key = await wc.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: un(box.salt), iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   return Buffer.from(await wc.subtle.decrypt({ name: 'AES-GCM', iv: un(box.iv) }, key, un(box.data))).toString();
 }
+async function relock(guide, pass) {
+  const salt = wc.getRandomValues(new Uint8Array(16)), iv = wc.getRandomValues(new Uint8Array(12)), b64 = u => Buffer.from(u).toString('base64');
+  const k = await wc.subtle.importKey('raw', Buffer.from(pass.replaceAll('-', '')), 'PBKDF2', false, ['deriveKey']);
+  const key = await wc.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  return { 'field-guide': 1, salt: b64(salt), iv: b64(iv), data: b64(new Uint8Array(await wc.subtle.encrypt({ name: 'AES-GCM', iv }, key, Buffer.from(JSON.stringify(guide))))) };
+}
 async function make(mode, file, names) {
   const { p, f, log } = await visit(page0, { viewport: { width: 1280, height: 860 }, acceptDownloads: true }), T = `[${mode}] `;
   await f.click('text=Use my own chat'); await f.click(`label.mode:has([value=${mode}])`);
@@ -34,9 +40,10 @@ async function make(mode, file, names) {
   check(/^([2-9a-hjkmnp-z]{4}-){3}[2-9a-hjkmnp-z]{4}$/.test(pass) && !text.includes(pass), T + 'a random 16-character password that isn\'t in the file');
   // Only longer words: three letters turn up by chance in this much random text.
   check(!/Priya|Canary/.test(text) && un(box.data).length % 32768 === 16, T + 'the file is unreadable, and its size is rounded up');
-  const leaks = [/CANARY\d/, /CANARYLONG/, /tacos/, /for supper/, /grandpa/, /555.?0\d\d/, /@/, /Number ending/, /010\d"/, /Mission Street/, /Huge Group/, /"text"/, /"key"/].filter(r => r.test(inside.replace(/\d\.\d+/g, '')));   // decimals can look like phone numbers
+  const leaks = [/CANARY\d/, /CANARYLONG/, /for tacos/, /lemme check/, /for supper/, /grandpa/, /555.?0\d\d/, /@/, /Number ending/, /010\d"/, /Mission Street/, /Huge Group/, /"text"/, /"key"/].filter(r => r.test(inside.replace(/\d\.\d+/g, '')));   // decimals can look like phone numbers
   check(!leaks.length, T + 'unlocked, it holds no texts, quotes, numbers, emails or other chats ' + leaks);
   check(g.mode === (mode === 'numbers' ? 'numbers' : 'gist') && g.names[0] === 'Sam' && Object.keys(g).sort().join() === 'birds,first,last,made,mode,names,reports,title,v', T + 'only the listed parts are in it');
+  const clouds = Object.values(g.reports).map(r => r.cloud); check(clouds.every(c => mode === 'numbers' ? !c.words.length : c.words.length > 5 && c.words.every(v => Object.keys(v).join() === 'w,n,by' && v.w.length < 25)), T + (mode === 'numbers' ? 'no words in it' : 'the word clouds hold single words and counts, nothing else'));
   check(names ? /Priya N/.test(inside) : /Unnamed A/.test(inside) && !/Priya/.test(inside), T + 'names are the ones shown on screen');
   const shown = { cards: await f.locator('#cards table').innerText(), facts: await f.locator('#flock .facts').innerText() };
   check(!log.length, T + 'no errors, no outside requests ' + log); await p.context().close(); return { pass, box, shown };
@@ -55,6 +62,7 @@ async function friend(site, one, other) {
   check(!/\bYou (have|send|mostly)\b/.test(book) && !(await f.locator('#flock .tile b', { hasText: /^You$/ }).count()), T + 'the owner shows up by name, not as "You"');
   for (const r of ['30 days', '6 months', 'All', '1 year']) await f.click(`.seg >> text="${r}"`);
   await f.click('text=Just show me who won'); await f.locator('#flock .tile').first().click(); check(!(await f.locator('.rename').count()), T + 'dates, awards and birds all work'); await f.click('dialog .close');
+  await f.locator('#vocab .chips button', { hasText: 'Sam' }).click(); check(await f.locator('#vocab .chips [aria-pressed=true]', { hasText: 'Sam' }).count() === 1 && /tacos/.test(await f.locator('#vocab').innerText()), T + 'the word clouds work, for the whole chat and each person');
   await f.selectOption('[data-k=names]', 'hidden'); await p.waitForTimeout(150); check(!/Priya|Theo|Sam/.test(await f.locator('#book').innerText()), T + 'Names hidden hides the owner too');
   check(await f.evaluate(() => document.documentElement.scrollWidth <= innerWidth), T + 'fits a phone screen');
   await f.click('.lockpill'); await p.waitForTimeout(200); check(/Locked again/.test(await f.locator('.note[role=status]').innerText()) && await bare(f) === fresh, T + 'locking it leaves the page like a brand new one');
@@ -68,6 +76,10 @@ async function byFile(file, one) {
   await f.click('text=Open a locked guide'); await f.setInputFiles('#lockedfile', join(fx, 'notes.txt')); await f.waitForSelector('dialog [role=alert]:visible'); check(/isn't a locked guide/.test(await f.locator('dialog [role=alert]').innerText()), T + 'a wrong file gets a plain explanation');
   await f.setInputFiles('#lockedfile', join(tmp, 'hurt.json')); await f.waitForSelector('dialog [role=alert]', { state: 'hidden' }); await open(); await f.waitForSelector('dialog [role=alert]:visible', { timeout: 20000 }); check(!(await f.locator('#book').count()), T + 'a file changed by one bit won\'t open, even with the right password');
   await f.setInputFiles('#lockedfile', file); await f.waitForSelector('dialog [role=alert]', { state: 'hidden' }); await open(); await f.waitForSelector('#title', { timeout: 20000 }); check(!log.length, T + 'opens with no website involved ' + log);
+  // Guides made before the word clouds existed have a slang list where the clouds go. They still have to open.
+  const g = JSON.parse(await unlock(one.box, one.pass)), n = g.names.length; for (const r of Object.values(g.reports)) { delete r.cloud; r.vocab = ['lowkey', 'bet', 'mid', 'cap', 'slay'].map((term, k) => ({ term, gen: 'z', meaning: 'x', n: n * (9 - k), by: Array(n).fill(9 - k) })); }
+  writeFileSync(join(tmp, 'older.json'), JSON.stringify(await relock(g, one.pass))); await f.click('text=Field guide'); await f.click('text=Open a locked guide'); await f.setInputFiles('#lockedfile', join(tmp, 'older.json')); await open(); await f.waitForSelector('#title', { timeout: 20000 });
+  check(/lowkey/.test(await f.locator('#vocab').innerText()) && !log.length, T + 'a guide made before the word clouds still opens ' + log);
   // Going to open your own chat must not carry anything over.
   await f.click('text=Field guide'); await f.click('text=Use my own chat'); check(!(await f.locator('#chats').count()) && !/Canary/.test(await f.locator('#app').innerText()), T + 'starting your own guide forgets the friend\'s'); await p.context().close();
 }

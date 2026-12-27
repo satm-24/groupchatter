@@ -7,14 +7,14 @@ import assert from 'node:assert/strict';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const FILES = ['sqlite', 'messages', 'lexicon', 'analyze', 'demo', 'worker'];
+const FILES = ['sqlite', 'messages', 'model', 'mood', 'lexicon', 'analyze', 'demo', 'worker'];
 const code = FILES.map(f => readFileSync(join(root, 'src/engine', f + '.js'), 'utf8')).join('\n');
 
 // Runs the real worker code in a bare sandbox and records everything it sends out.
 function boot() {
   const sent = [];
   const fileOf = p => { const fd = openSync(p, 'r'); const size = fstatSync(fd).size; return { size, slice: (a, b) => ({ a, b, fd }), fd }; };
-  const g = { TextDecoder, console, postMessage: m => sent.push(JSON.parse(JSON.stringify(m))),
+  const g = { TextDecoder, atob, console, postMessage: m => sent.push(JSON.parse(JSON.stringify(m))),
     fetch() { throw new Error('network'); }, XMLHttpRequest() {}, WebSocket() {},
     FileReaderSync: class { readAsArrayBuffer(s) { const n = Math.max(0, s.b - s.a), b = Buffer.alloc(n); readSync(s.fd, b, 0, n, s.a); return b.buffer.slice(b.byteOffset, b.byteOffset + n); }
       readAsText(f) { const b = Buffer.alloc(f.size); readSync(f.fd, b, 0, f.size, 0); return b.toString(); } } };
@@ -76,7 +76,11 @@ for (const mode of ['numbers', 'gist']) await ok(`${mode}: no message text ever 
   await w.call({ type: 'pick', room: club.id }); const rep = (await w.call(REPORT))[0]; await w.call({ type: 'overlap' });
   assert.equal(rep.type, 'report'); assert.ok(rep.report.total > 2500);
   const all = JSON.stringify(w.sent); const hit = all.indexOf('0199'); if (hit > 0) console.log('      digits 0199 seen inside:', all.slice(hit - 14, hit + 14));
-  for (const s of ['CANARY', 'tacos', 'secret.person', 'Mission', 'grandpa', '555 0199']) assert.ok(!all.includes(s), 'leaked ' + s + ' in ' + all.slice(all.indexOf(s) - 40, all.indexOf(s) + 40));
+  for (const s of ['CANARY', 'for tacos', 'lemme check', 'secret.person', 'Mission', 'grandpa', 'hospital', '555 0199']) assert.ok(!all.includes(s), 'leaked ' + s + ' in ' + all.slice(all.indexOf(s) - 40, all.indexOf(s) + 40));
+  // Single words may leave for the word clouds, one at a time and only from the app's own list.
+  const C = rep.report.cloud, listed = new Set(vm.runInContext('[...PD_MOOD.words(), ...PD_LEX.slang.map(s => s.term)]', w.g));
+  if (mode === 'numbers') assert.equal(C.words.length, 0);
+  else { assert.ok(C.words.some(x => x.w === 'tacos')); assert.ok(C.all.length > 5 && C.each.every(l => l.length)); for (const x of C.words) { assert.ok(listed.has(x.w), x.w); assert.ok(x.n >= 3); assert.equal(x.by.reduce((a, b) => a + b), x.n); } }
   if (mode === 'numbers') { assert.equal(rep.report.people[0].plans, 0); assert.ok(rep.report.awards.find(a => a.id === 'maybe').locked); }
 });
 await ok('numbers: the word columns are never requested', async () => {
@@ -92,6 +96,9 @@ await ok('the exit gate stops unknown text', async () => {
   const w = boot(); await w.call({ type: 'demo', mode: 'gist' });
   vm.runInContext(`PD_ANALYZE.report = () => ({ sneaky: 'meet me at the usual place' })`, w.g); await w.call({ type: 'pick', room: 0 });
   assert.deepEqual((await w.call(REPORT))[0], { type: 'error', code: 'gate' });
+  // A listed word is only let through where the clouds expect it, and an unlisted one never is.
+  for (const [r, ok] of [[{ w: 'tacos' }, true], [{ note: 'tacos' }, false], [{ w: 'zzyzxq' }, false], [{ w: 'tacos tonight' }, false]]) {
+    vm.runInContext(`PD_ANALYZE.report = () => (${JSON.stringify(r)})`, w.g); assert.equal((await w.call(REPORT))[0].type, ok ? 'report' : 'error', JSON.stringify(r)); }
 });
 await ok('network functions are gone inside the worker', () => { const w = boot(); for (const k of ['fetch', 'XMLHttpRequest', 'WebSocket']) assert.equal(vm.runInContext('typeof ' + k, w.g), 'undefined'); });
 await ok('garbage and damaged files fail politely', async () => {
@@ -112,6 +119,11 @@ await ok('reads plan talk, slang and mood across generations', () => {
   is("i'm dead 💀💀", { m: up }); is('this is so sick', { m: up }); is('not bad at all', { m: up }); is('not good', { m: dn }); is('ngl that was mid', { m: dn }); is('K.', { m: dn }); is('Darn. What a bummer.', { m: dn }); is('grandma is in the hospital, so sad', { m: m => m === 0 });
   is('she ate that', { slang: s => s.length > 0 }); is('we ate dinner at the pier', { slang: s => s.length === 0 }); is('just got home', { m: m => m === 0, plan: false }); is('i was down bad last week', { down: false, plan: false });
   is('are you at the store', { plan: false }); is('did you eat today?', { plan: false }); is('that is just swell', { m: up });
+});
+await ok('the mood model holds up on hand-labelled chat texts', () => {
+  const w = boot(), rows = ['mood.tsv', 'mood2.tsv'].flatMap(f => readFileSync(join(root, 'test', f), 'utf8').trim().split('\n').slice(1)).map(l => l.split('|')); let mood = 0, gripe = 0;
+  for (const [m, g, ...t] of rows) { w.g.Q = t.join('|'); const [a, b] = JSON.parse(vm.runInContext('(() => { const r = PD_LEX.read(Q); return JSON.stringify([Math.sign(r.mood), r.flags & PD_LEX.F.GRIPE ? 1 : 0]) })()', w.g)); mood += a === '-0+'.indexOf(m) - 1; gripe += b === +g; }
+  console.log(`      mood right on ${mood} of ${rows.length}, complaints right on ${gripe} of ${rows.length}`); assert.ok(mood / rows.length > 0.8); assert.ok(gripe / rows.length > 0.8);
 });
 await ok('sample chats give believable, varied awards', async () => {
   const w = boot(); const t0 = Date.now(); const [r] = await w.call({ type: 'demo', mode: 'receipts' }); console.log('      sample built in', Date.now() - t0, 'ms');

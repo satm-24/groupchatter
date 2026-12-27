@@ -16,7 +16,7 @@ const fill = (t, vals) => t.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => { if (!(k in
 const sha = t => `'sha256-${createHash('sha256').update(t, 'utf8').digest('base64')}'`;
 const font = (family, file, extra = '') => `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${readFileSync(join(root, 'src/fonts', file)).toString('base64')}) format('woff2');font-display:block;${extra}}`;
 
-const engine = ['sqlite', 'messages', 'lexicon', 'analyze', 'demo', 'worker'].map(f => read(`src/engine/${f}.js`)).join('\n');
+const engine = ['sqlite', 'messages', 'model', 'mood', 'lexicon', 'analyze', 'demo', 'worker'].map(f => read(`src/engine/${f}.js`)).join('\n');
 const css = [font('Vollkorn', 'vollkorn.woff2', 'font-weight:700 800;'), font('Vollkorn', 'vollkorn-italic.woff2', 'font-weight:500;font-style:italic;'), font('Alegreya Sans', 'alegreya-400.woff2', 'font-weight:400;'), font('Alegreya Sans', 'alegreya-700.woff2', 'font-weight:700;'), read('src/app.css')].join('\n');
 // Browsers can't block peer-to-peer connections through page rules, so the page deletes the feature before anything else runs.
 // Browser storage goes too, so nothing can be saved by accident.
