@@ -130,4 +130,13 @@ await ok('sample chats give believable, varied awards', async () => {
   for (const room of r.rooms.filter(x => !x.tooBig)) { await w.call({ type: 'pick', room: room.id }); const rep = (await w.call(REPORT))[0].report;
     console.log('     ', (room.title || room.people[0].name).padEnd(20), rep.total, 'plans', rep.planCount, '|', rep.awards.map(a => a.id + ':' + (a.rows ? rep.people[a.rows[0].who].name : '-')).join(' ')); }
 });
+await ok('the lurker award goes to the quietest person who texted, and other awards still skip them', () => {
+  const w = boot(), run = sizes => { w.g.Q = JSON.stringify(sizes); return JSON.parse(vm.runInContext(`(() => { const sizes = JSON.parse(Q), c = PD_ANALYZE.collector('numbers'), t0 = Date.UTC(2026, 0, 5); let k = 0;
+    sizes.forEach((n, who) => { for (let i = 0; i < n; i++) c.add({ t: t0 + k++ * 6e4, who }); });
+    return JSON.stringify(PD_ANALYZE.report(c.done(sizes.map((_, i) => 'P' + i)), t0, t0 + 1e10).awards); })()`, w.g)); };
+  const got = run([3000, 2500, 455, 30, 0]), rows = id => got.find(a => a.id === id).rows;
+  assert.deepEqual(rows('lurk').map(r => [r.who, r.n]), [[3, 30], [2, 455], [1, 2500], [0, 3000]]);   // someone with no texts is left out
+  assert.deepEqual(rows('yap').map(r => r.who), [0, 1, 2]);
+  assert.equal(run([3000, 2500, 455, 1]).find(a => a.id === 'lurk').rows[0].who, 3);
+});
 console.log(pass + ' passed');
