@@ -249,6 +249,8 @@ dialog::backdrop{background:rgba(22,53,45,.76)}
 .dlg:has(.share){width:min(560px,calc(100vw - 24px))}
 .rename{display:flex;gap:8px;margin-top:20px}.rename input{flex:1;width:100%}
 .priv{padding:24px 26px 28px}.priv h2{font-size:40px}.priv .modes{margin-top:18px}.priv .mode{font-size:17px;padding:8px 8px 16px}.priv .mode strong{font-size:23px}
+.pass{margin:20px 0;padding:16px 18px;max-width:none;background:var(--ochre);border-radius:6px;font:700 clamp(23px,6.2vw,38px)/1.2 ui-monospace,Menlo,Consolas,monospace;text-align:center;letter-spacing:.02em;white-space:nowrap;user-select:all;-webkit-user-select:all}
+#myname,#password{flex:1 1 250px}
 .busy{min-height:70vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px}
 .busy .bird{width:210px;height:auto}
 h1:focus,h2:focus{outline:none}

@@ -16,20 +16,30 @@ Messages only saves phone numbers, so to see names, add your contacts too: a vCa
 
 The repo and the single file are still called GroupChatter. The name people see on the page is "A field guide to your iMessage group chat".
 
+## Let friends open your guide
+
+Friends don't need a Messages file, so this works on an iPhone.
+
+1. Open your chat, click **Let friends open it**, and save the locked file. The app gives you a password.
+2. Either text the file to your friends, or add it to the `guides` folder so it's on the website. See [guides/README.md](guides/README.md).
+3. Text them the password. They tap **Open a locked guide**.
+
+It holds names and counts for that one chat. No texts, phone numbers or contacts file. It's a snapshot, so make a new one to update it.
+
 ## What you need
 
 | You have | Can you do it? |
 |---|---|
 | A Mac that gets your texts | Yes. Copy one file, `chat.db`. |
 | A Windows PC and an iPhone | Yes. Make an unencrypted backup, then pick one file from it. Delete the backup after. |
-| Only an iPhone | No. The file is on the phone, but Apple doesn't let any app open it. |
+| Only an iPhone | Not your own, because Apple doesn't let any app open the file. You can open a locked guide a friend made. |
 
 ## Limits
 
 - 15 people per chat at most.
 - Mood is a word and emoji score, not a mind reader. It misses sarcasm.
 - English only for now.
-- Checked in Chromium only. Safari and Firefox still need a pass before you share it widely.
+- Checked in Chromium. Opening a locked guide was also checked in WebKit, the engine Safari uses, but not on a real iPhone. Firefox still needs a pass.
 
 ## Change it
 
@@ -39,7 +49,7 @@ No packages to install. Edit files in `src/`, then:
 node build.mjs
 ```
 
-Run the checks. The last two need Playwright with Chromium.
+Run the checks. The last three need Playwright with Chromium.
 
 ```bash
 node test/engine.test.mjs
@@ -51,6 +61,10 @@ node test/leak.test.mjs
 
 ```bash
 python3 test/make_fixture.py /tmp/gc-fixture && node test/import.test.mjs /tmp/gc-fixture
+```
+
+```bash
+node test/locked.test.mjs /tmp/gc-fixture
 ```
 
 The fake database needs an empty folder. It won't touch one that already has your files in it.
@@ -65,7 +79,7 @@ One extra check reads five real Apple-format samples. They belong to [imessage-e
 
 ## Host it
 
-GitHub Pages can host it. In the repo, go to **Settings > Pages** and set **Source** to **GitHub Actions**. After that, every change to `main` publishes `dist/groupchatter.html` on its own. The steps are in `.github/workflows/pages.yml`.
+GitHub Pages can host it. In the repo, go to **Settings > Pages** and set **Source** to **GitHub Actions**. After that, every change to `main` publishes the app, plus any locked guides in `guides/`, on its own. The steps are in `.github/workflows/pages.yml`.
 
 - A private repo needs a paid GitHub plan for this. The site itself is public either way.
 - GitHub Pages ignores `dist/_headers`. See [SECURITY.md](SECURITY.md) for what that changes.

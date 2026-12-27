@@ -1,9 +1,10 @@
-/* What the page knows. It lives in memory only: no cookies, no storage, nothing saved. */
+/* What the page knows. It lives in memory only: no cookies, no storage. The only things it can save are ones you click to save. */
 // The copy hosted on claude.ai. Pages there can't start downloads, and visitors can leave comments.
 const ONLINE = document.documentElement.hasAttribute('data-online');
 const DAY = 864e5;
 const RANGES = [['30', '30 days'], ['182', '6 months'], ['365', '1 year'], ['all', 'All'], ['custom', 'Custom']];
-const blank = () => ({ view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], known: [], named: 0, unnamed: 0, added: null, naming: null, first: null, last: null, files: null, since: 0,
+// `shared` holds a guide a friend made, opened with a password. It has no reader and no Messages file behind it.
+const blank = () => ({ shared: null, view: 'home', mode: 'gist', demo: false, busy: null, error: null, rooms: null, room: null, names: [], known: [], named: 0, unnamed: 0, added: null, naming: null, first: null, last: null, files: null, since: 0,
   range: '365', from: 0, to: 0, report: null, overlap: null, show: 'names', alias: {}, birds: null, seat: null, who: null, sort: ['msgs', -1], guess: null, os: null });
 let S = blank();
 let seq = 0;
@@ -14,11 +15,13 @@ function initials(name) {
   if (/^[^\p{L}]*$/u.test(name)) return name;
   return name.replace(/<[^>]*>/g, '').trim().split(/\s+/).slice(0, 2).map(w => [...w][0]).join('').toUpperCase() || '?';
 }
+// Person 0 is whoever's Messages file it is. In a guide from a friend, that isn't the reader.
+const isYou = i => i === 0 && !S.shared;
 // The name to show for person i, following the names setting everywhere, share image included.
 function nm(i) {
   const real = S.alias[i] || S.names[i] || '?';
-  if (i === 0 || S.show === 'names') return real;
-  return S.show === 'initials' ? initials(real) : 'Bird ' + letter(i - 1);
+  if (isYou(i) || S.show === 'names') return real;
+  return S.show === 'initials' ? initials(real) : 'Bird ' + letter(S.shared ? i : i - 1);
 }
 function outsider(name, k) {
   const i = S.names.indexOf(name);
@@ -82,6 +85,7 @@ function heard(m) {
     if (!m.n) { S.busy = null; S.error = 'empty'; S.view = 'import'; render(); return; }
     askReport(); Engine.send({ type: 'overlap' });
   } else if (m.type === 'report') {
+    if (asked.has(m.seq)) { asked.get(m.seq)(m.report); asked.delete(m.seq); return; }
     if (m.seq !== seq) return;
     const entering = S.view !== 'book' || S.busy;
     S.report = m.report; S.busy = null; S.view = 'book';
@@ -93,14 +97,20 @@ function heard(m) {
   else if (m.type === 'error') { S.busy = null; S.error = m.code; S.view = 'import'; if (['not-sqlite', 'damaged', 'encoding', 'no-table', 'not-messages', 'empty'].includes(m.code)) { S.files = null; S.rooms = null; } render('drop'); }
 }
 
-function bounds() {
+function bounds(range = S.range) {
   const end = new Date(); end.setHours(23, 59, 59, 999);
-  if (S.range === 'custom' && S.from && S.to) return [S.from, S.to];
-  if (S.range === 'all') return [S.first, end.getTime()];
-  const a = new Date(end); a.setDate(a.getDate() - Number(S.range === 'custom' ? 365 : S.range) + 1); a.setHours(0, 0, 0, 0);
+  if (range === 'custom' && S.from && S.to) return [S.from, S.to];
+  if (range === 'all') return [S.first, end.getTime()];
+  const a = new Date(end); a.setDate(a.getDate() - Number(range === 'custom' ? 365 : range) + 1); a.setHours(0, 0, 0, 0);
   return [a.getTime(), end.getTime()];
 }
-function askReport() { const [from, to] = bounds(); S.from = from; S.to = to; Engine.send({ type: 'report', seq: ++seq, from, to }); }
+// One report for a locked guide, without touching what's on screen. Numbered below zero to tell them apart.
+const asked = new Map(); let askId = 0;
+const reportFor = range => new Promise(ok => { const id = --askId, [from, to] = bounds(range); asked.set(id, ok); Engine.send({ type: 'report', seq: id, from, to }); });
+function askReport() {
+  if (S.shared) { S.report = S.shared.reports[S.range]; paintBar(); paintBook(); return; }
+  const [from, to] = bounds(); S.from = from; S.to = to; Engine.send({ type: 'report', seq: ++seq, from, to });
+}
 function pickRoom(id) { S.room = id; S.alias = {}; S.birds = null; S.busy = 'Getting out the binoculars'; S.error = null; render('top'); Engine.send({ type: 'pick', room: id, since: S.since }); }
 function openSample(room) {
   const { show, mode, range, from, to } = S; S = blank(); Object.assign(S, { show, mode, range, from, to }); S.demo = true; S.wantRoom = room === undefined ? 0 : room; S.busy = 'Getting out the binoculars';
@@ -117,10 +127,10 @@ function setMode(mode) {
   else { S.reopen = room; const f = S.files; S.busy = 'Reading it again'; render('top'); Engine.send({ type: 'open', mode, db: f.db, wal: f.wal, contacts: f.contacts }); }
 }
 function eraseAll(note) {
-  Engine.stop(); S = blank(); seq++; S.erased = note || 'Everything is erased. The page has forgotten all of it.';
+  const was = S.shared; Engine.stop(); asked.clear(); S = blank(); seq++; S.erased = note || (was ? 'Locked again. The page has forgotten all of it.' : 'Everything is erased. The page has forgotten all of it.');
   document.querySelectorAll('dialog').forEach(d => d.remove()); hideTip(); render('top');
 }
 // Walk away for half an hour and the page clears itself.
 let idle = 0;
-const awake = () => { clearTimeout(idle); idle = setTimeout(() => { if (S.rooms && !S.demo) eraseAll('You were away for 30 minutes, so everything was erased.'); }, 30 * 6e4); };
+const awake = () => { clearTimeout(idle); idle = setTimeout(() => { if (S.rooms && !S.demo) eraseAll(S.shared ? 'You were away for 30 minutes, so the guide locked itself.' : 'You were away for 30 minutes, so everything was erased.'); }, 30 * 6e4); };
 ['pointerdown', 'keydown', 'scroll'].forEach(e => addEventListener(e, awake, { passive: true, capture: true }));

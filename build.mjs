@@ -3,7 +3,9 @@
 // dist/groupchatter.html  the real app, one file, works offline
 // dist/online.html       the same app, for hosting as a page on claude.ai
 // dist/_headers          security headers for hosting the real app
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+//   node build.mjs --site _site [--guides guides]
+// _site/index.html       the real app plus any locked guides, for GitHub Pages
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,14 +24,14 @@ const boot = `'use strict';
 for (const k of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebTransport', 'localStorage', 'sessionStorage', 'indexedDB']) { try { delete window[k]; Object.defineProperty(window, k, { value: undefined }); } catch (e) { /* not there */ } }
 const TT = window.trustedTypes ? trustedTypes.createPolicy('groupchatter', { createScriptURL: u => { if (!u.startsWith('blob:')) throw new TypeError('no'); return u; } }) : null;
 `;
-const ui = `(() => {\n${boot}${['dom', 'birds', 'copy', 'charts', 'state', 'pages', 'book', 'main'].map(f => read(`src/ui/${f}.js`)).join('\n')}\n})();`;
+const ui = `(() => {\n${boot}${['dom', 'birds', 'copy', 'charts', 'state', 'locked', 'pages', 'book', 'main'].map(f => read(`src/ui/${f}.js`)).join('\n')}\n})();`;
 for (const [n, t] of [['engine', engine], ['ui', ui]]) if (/<\/script|<!--/i.test(t)) throw new Error(n + ' contains text that would end the script early');
 
 const TITLE = 'A field guide to your iMessage group chat';
 const engineTag = `<script type="text/x-engine" id="engine">${engine}</script>`;
 
-// The real app.
-const app = fill(read('src/app.html'), { TITLE, ATTR: '', HEAD: '', CSS: css, ENGINE: engineTag, UI: ui });
+// The real app, with or without locked guides inside it. They're data, not code, so the script fingerprints don't change.
+const app = locked => fill(read('src/app.html'), { TITLE, ATTR: '', HEAD: '', CSS: css, ENGINE: engineTag, LOCKED: JSON.stringify(locked), UI: ui });
 const shellCss = 'html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block;overflow:hidden;background:#bfdde3}';
 const shellJs = `'use strict';
 (() => {
@@ -44,13 +46,31 @@ const shellJs = `'use strict';
 const rules = (header) => [
   "default-src 'none'", `script-src ${sha(shellJs)} ${sha(ui)}`, `style-src ${sha(shellCss)} ${sha(css)}`, "connect-src 'none'", 'worker-src blob:', 'img-src data: blob:', 'font-src data:', "media-src 'none'", "object-src 'none'",
   "frame-src 'none'", "form-action 'none'", "base-uri 'none'", "require-trusted-types-for 'script'", 'trusted-types groupchatter', ...(header ? ["frame-ancestors 'none'"] : [])].join('; ');
-const shell = fill(read('src/shell.html'), { TITLE, CSP: rules(false), SHELL_CSS: shellCss, SHELL_JS: shellJs, APP: app.replaceAll('</script', '<\\/script') });
+const page = locked => fill(read('src/shell.html'), { TITLE, CSP: rules(false), SHELL_CSS: shellCss, SHELL_JS: shellJs, APP: app(locked).replaceAll('</script', '<\\/script') });
 
 // The online copy: the same app, hosted as a page on claude.ai. claude.ai adds scripts of its own to the page, so the scripts
 // can't be pinned by fingerprint here, and there is no outer locked frame because claude.ai supplies one. See SECURITY.md.
 const about = 'A field guide to your iMessage group chat. Every friend is a bird, with superlatives, moods, who flocks together and all the numbers. To see your own chat, add your own Messages file (chat.db from a Mac, or an iPhone backup on a PC). It is read in your browser and never uploaded. A made-up sample chat is included.';
 const onlineRules = "default-src 'none'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
-const online = fill(read('src/app.html'), { TITLE, ATTR: ' data-online', HEAD: `<meta name="claude:search" content="${about}">\n<meta http-equiv="Content-Security-Policy" content="${onlineRules}">\n`, CSS: css, ENGINE: engineTag, UI: ui });
+const online = fill(read('src/app.html'), { TITLE, ATTR: ' data-online', HEAD: `<meta name="claude:search" content="${about}">\n<meta http-equiv="Content-Security-Policy" content="${onlineRules}">\n`, CSS: css, ENGINE: engineTag, LOCKED: '[]', UI: ui });
+const shell = page([]);
+
+// Anything in the guides folder that isn't a locked guide stops the build, so a stray contacts file never reaches the site.
+function lockedGuides(dir) {
+  const b64 = (t, n) => typeof t === 'string' && /^[A-Za-z0-9+/]+=*$/.test(t) && (n ? Buffer.from(t, 'base64').length === n : t.length < 5e6);
+  return readdirSync(dir).filter(f => f !== 'README.md' && f !== '.DS_Store').sort().map(f => {
+    let g = null; try { g = JSON.parse(readFileSync(join(dir, f), 'utf8')); } catch (e) { g = null; }
+    if (!g || Object.keys(g).sort().join() !== 'data,field-guide,iv,salt' || g['field-guide'] !== 1 || !b64(g.salt, 16) || !b64(g.iv, 12) || !b64(g.data)) throw new Error(`guides/${f} is not a locked guide, so nothing was built. Remove it. If this repo is public, treat what was in it as seen.`);
+    return g;
+  });
+}
+const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+if (arg('--site')) {
+  const guides = lockedGuides(arg('--guides') || join(root, 'guides')), html = page(guides);
+  mkdirSync(arg('--site'), { recursive: true }); writeFileSync(join(arg('--site'), 'index.html'), html);
+  console.log('site', (html.length / 1024).toFixed(0) + ' KB', ' locked guides', guides.length); console.log('fingerprint', createHash('sha256').update(html).digest('hex'));
+  process.exit(0);
+}
 
 mkdirSync(join(root, 'dist'), { recursive: true });
 writeFileSync(join(root, 'dist/groupchatter.html'), shell);

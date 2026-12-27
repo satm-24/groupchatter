@@ -1,5 +1,6 @@
 # Publishes the app to GitHub Pages whenever main changes.
-# Only the single locked file goes up: no source, no online.html (that copy is built for claude.ai and has weaker locks).
+# Only one page goes up: the app, with any locked guides from guides/ inside it. No source, no online.html (that copy is built
+# for claude.ai and has weaker locks). It stops if guides/ holds anything that isn't locked.
 name: Publish site
 
 on:
@@ -26,7 +27,7 @@ jobs:
       - name: Check the engine
         run: node test/engine.test.mjs
       - name: Collect the site
-        run: mkdir _site && cp dist/groupchatter.html _site/index.html
+        run: node build.mjs --site _site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

@@ -13,7 +13,7 @@ No outside firm has audited this. Everything below is our own work and our own t
 | A code package goes rogue | There are none. We wrote the file reader too. | Search the file for `http`. You'll find two: a label every drawing needs, and the fake address the leak test aims at. |
 | Texts leak from the reader to the page | One sealed part of the app opens the file. Its results pass a gate that allows only numbers, names, and slang from our own list. Anything else stops the whole result. | `src/engine/worker.js`, about 100 lines. |
 | It reads more than you wanted | You pick one of three settings, a start date, and one chat. Words in other chats are never opened. | See the table below. |
-| Data left behind | No cookies or browser storage; the frame blocks both. Erase button, plus a 30 minute idle wipe once your chats are loaded. | Close the tab, open it again, it's blank. |
+| Data left behind | No cookies or browser storage; the frame blocks both. The only files it makes are ones you click to save. Erase button, plus a 30 minute idle wipe once your chats are loaded. | Close the tab, open it again, it's blank. |
 | A broken or hostile file | The reader has size and depth limits and stops when something looks wrong. It can't write to your file. | `test/engine.test.mjs` |
 | Copying to a spreadsheet | Names that could run as a formula are made harmless first. | `cell` in `src/ui/book.js` |
 
@@ -44,6 +44,25 @@ This is the single file, so the main locks still apply: no internet requests, sc
 
 Receipts blanks out phone numbers, emails and links, and skips texts about illness, loss or a crisis. That filter is a word list, so it can miss something. Names can be shown as initials or hidden in any setting.
 
+## Locked guides
+
+**Let friends open it** saves a scrambled copy of one finished guide. Nothing is sent: you save the file and decide where it goes.
+
+| | |
+|---|---|
+| What's in it | Names as shown on your screen, birds, awards, and the counts for 30 days, 6 months, a year and all time. Slang from our list and top emoji too, unless you chose Just the numbers. |
+| What's never in it | Texts, quotes, phone numbers, emails, your contacts file, your other chats. |
+| The lock | AES-256-GCM. The key comes from the password through PBKDF2 (SHA-256, 600,000 rounds). |
+| The password | 16 random characters picked by the app, about 79 bits. You can't choose your own, because a public file can be guessed at forever and made-up passwords get guessed. |
+
+If you put one on a public website or repo:
+
+- **Anyone can download the locked file.** Only the password protects it. They can also see that a guide exists, when it was added, and roughly how big it is.
+- **You can't take it back.** Deleting it doesn't remove it from the repo's history or from anyone who saved it. A new password only protects the new file.
+- **Whoever controls the GitHub account controls the page.** They could change it to steal passwords. Turn on two-factor sign-in.
+
+Texting the file to friends instead avoids all three.
+
 ## What we tested
 
 - **Leak test.** 32 ways to send data out, tried from inside the running app with a listener waiting. On an ordinary page 29 of the 32 arrived. From GroupChatter, none did. Ten more tries from inside the sealed reader and four ways of moving the page elsewhere also failed.
@@ -51,7 +70,9 @@ Receipts blanks out phone numbers, emails and links, and skips texts about illne
 
 - **Online page.** The 32-way leak test covers the single file only. For the online page we ran the 11 tries built into the privacy page, in a test copy of the claude.ai viewer. All 11 were blocked.
 
-All of it ran in Chromium only.
+- **Locked guide test.** Made from the same fake file, then unlocked with separate code to look for texts, quotes, numbers and emails. None were there. A wrong password and a file changed by one bit both failed to open. A contacts file in `guides/` stops the build.
+
+All of it ran in Chromium. We also opened a locked guide in WebKit, the engine Safari uses, but not on a real iPhone.
 
 ## What this can't protect you from
 
