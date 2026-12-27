@@ -61,6 +61,42 @@ function branch(a, b, shareA) {
     s('path', { d: `M${at(-1.5)}L${at(1.5)}`, stroke: '#5B4030', 'stroke-width': 15, 'stroke-linecap': 'round' }), sit(a, -1), sit(b, 1));
 }
 
+/* Places words from biggest to smallest, each on a widening spiral until it finds a free spot.
+ * Drawn at the real width of the screen, so words on a phone stay big enough to read and tap. */
+function wordCloud(list, label, sel, onPick) {
+  const W = Math.max(260, Math.min(1200, document.documentElement.clientWidth - 40)), phone = W < 520, words = list.slice(0, phone ? 32 : 60);
+  const g = h('canvas').getContext('2d'), top = Math.max(...words.map(v => v.size)), low = Math.min(...words.map(v => v.size));
+  const people = present().length, mostly = people > 2 ? .5 : .75, small = phone ? 18 : 21, flat = phone ? 1 : .4, room = phone ? 440 : 470;
+  const lay = big => {
+    const put = [];
+    for (const v of words.slice().sort((a, b) => b.size - a.size)) {
+      let z = small + (big - small) * (top === low ? .4 : (v.size - low) / (top - low));
+      const face = () => { g.font = `800 ${z}px Vollkorn, Georgia, serif`; return g.measureText(v.w); };
+      const fit = W * .9 / face().width; if (fit < 1) z *= fit;
+      const m = face(), pad = phone ? 5 : 7, w = m.width + pad * 2, up = m.actualBoundingBoxAscent, down = m.actualBoundingBoxDescent, hh = Math.max(24, up + down + pad * 1.4);
+      for (let a = 0; a < 900; a += .14) {
+        const r = a * 1.9, x = Math.cos(a) * r - w / 2, y = Math.sin(a) * r * flat - hh / 2;
+        if (x < -W / 2 || x + w > W / 2 || put.some(o => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + hh)) continue;
+        put.push({ v, z, x, y, w, h: hh, tx: x + pad, ty: y + (hh + up - down) / 2 }); break;
+      }
+    }
+    return put;
+  };
+  // Shrinks the biggest words until the cloud fits on one screen.
+  let big = phone ? 62 : 124, put = lay(big);
+  const tall = () => Math.max(...put.map(o => o.y + o.h)) - Math.min(...put.map(o => o.y));
+  while (tall() > room && big > small * 1.7) put = lay(big *= .86);
+  const y0 = Math.min(...put.map(o => o.y)) - 4, y1 = Math.max(...put.map(o => o.y + o.h)) + 4;
+  return s('svg', { viewBox: `${-W / 2} ${y0.toFixed(1)} ${W} ${(y1 - y0).toFixed(1)}`, class: 'cloud', role: 'group', 'aria-label': label }, put.map((o, k) => {
+    const on = sel === o.v.w, one = Math.max(...o.v.by) / o.v.n > mostly;
+    const el = s('g', { role: 'button', tabindex: 0, 'data-k': 'word' + o.v.w, 'aria-pressed': String(on), 'aria-label': `${o.v.w}, ${plural(o.v.size, 'text')}`, class: on ? 'on' : one ? 'one' : null, css: { '--at': Math.min(k * 14, 500) + 'ms' } },
+      s('rect', { x: o.x.toFixed(1), y: o.y.toFixed(1), width: o.w.toFixed(1), height: o.h.toFixed(1), rx: 6 }), s('text', { x: o.tx.toFixed(1), y: o.ty.toFixed(1), 'font-size': o.z.toFixed(1) }, o.v.w));
+    el.addEventListener('click', () => onPick(o.v.w));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(o.v.w); } });
+    return el;
+  }));
+}
+
 function moodBars(people) {
   const max = Math.max(.02, ...people.map(p => Math.max(p.pos, p.neg)));
   const row = (label, bird, neg, pos, cls) => h('li', { class: cls }, bird, h('b', {}, label), h('div', { class: 'duo' }, neg, pos));

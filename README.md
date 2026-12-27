@@ -24,7 +24,7 @@ Friends don't need a Messages file, so this works on an iPhone.
 2. Either text the file to your friends, or add it to the `guides` folder so it's on the website. See [guides/README.md](guides/README.md).
 3. Text them the password. They tap **Open a locked guide**.
 
-It holds names and counts for that one chat. No texts, phone numbers or contacts file. It's a snapshot, so make a new one to update it.
+It holds names, counts and the single words in the word clouds for that one chat. No whole texts, phone numbers or contacts file. It's a snapshot, so make a new one to update it.
 
 ## What you need
 
@@ -37,7 +37,8 @@ It holds names and counts for that one chat. No texts, phone numbers or contacts
 ## Limits
 
 - 15 people per chat at most.
-- Mood is a word and emoji score, not a mind reader. It misses sarcasm.
+- Mood comes from a small AI model that runs inside the page, not a mind reader. It misses some sarcasm. How good it is: [train/README.md](train/README.md).
+- The word clouds only use words on the app's own list, about 11,000 common ones plus slang. Nicknames and inside jokes won't show up.
 - English only for now.
 - Checked in Chromium. Opening a locked guide was also checked in WebKit, the engine Safari uses, but not on a real iPhone. Firefox still needs a pass.
 
@@ -76,6 +77,7 @@ One extra check reads five real Apple-format samples. They belong to [imessage-e
 | `src/engine/` | Reads the file and does the counting. The only place that ever sees a text. |
 | `src/ui/` | Everything you look at. Names and words for the awards are in `copy.js`. |
 | `src/engine/lexicon.js` | The slang list, about 130 terms. Add to it when it gets old, which will be soon. |
+| `src/engine/mood.js` | Runs the mood model. Its weights are in `model.js`, made by the scripts in `train/`. |
 
 ## Host it
 

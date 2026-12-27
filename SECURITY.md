@@ -11,7 +11,7 @@ No outside firm has audited this. Everything below is our own work and our own t
 | Chats get uploaded | The page carries a rule the browser enforces: no internet requests of any kind. It also runs in a locked frame that can't open tabs or move the page. | Turn off wifi and use it. Or press "Try to leak something" on the privacy page. |
 | Someone slips in bad code | Only our two scripts can run, checked by fingerprint. A contact named `<img onerror=...>` shows up as plain text. | `test/import.test.mjs` loads that exact name. |
 | A code package goes rogue | There are none. We wrote the file reader too. | Search the file for `http`. You'll find two: a label every drawing needs, and the fake address the leak test aims at. |
-| Texts leak from the reader to the page | One sealed part of the app opens the file. Its results pass a gate that allows only numbers, names, and slang from our own list. Anything else stops the whole result. | `src/engine/worker.js`, about 100 lines. |
+| Texts leak from the reader to the page | One sealed part of the app opens the file. Its results pass a gate that allows only numbers, names, and single words from our own lists (slang, plus about 11,000 common words for the word clouds). Anything else stops the whole result. | `src/engine/worker.js`. |
 | It reads more than you wanted | You pick one of three settings, a start date, and one chat. Words in other chats are never opened. | See the table below. |
 | Data left behind | No cookies or browser storage; the frame blocks both. The only files it makes are ones you click to save. Erase button, plus a 30 minute idle wipe once your chats are loaded. | Close the tab, open it again, it's blank. |
 | A broken or hostile file | The reader has size and depth limits and stops when something looks wrong. It can't write to your file. | `test/engine.test.mjs` |
@@ -40,9 +40,14 @@ This is the single file, so the main locks still apply: no internet requests, sc
 |---|---|---|---|
 | Who, when, reactions | Yes | Yes | Yes |
 | The words | Never opened | Read once, scored, dropped | Read once, scored, dropped |
+| Common words, for the word clouds | No | Counted one at a time | Counted one at a time |
 | Quotes | No | No | A few short ones, until you close the tab |
 
 Receipts blanks out phone numbers, emails and links, and skips texts about illness, loss or a crisis. That filter is a word list, so it can miss something. Names can be shown as initials or hidden in any setting.
+
+The word clouds only use words on the app's own list that were in at least 3 texts, and skip texts about illness, loss or a crisis. The order words were said in is thrown away. A common word can still be personal to your group, so look before you share a screenshot. With names set to initials or hidden, anyone's name is kept out of the clouds too.
+
+Mood comes from a small AI model built into the file. It runs inside the sealed reader, so no text goes to an AI company.
 
 ## Locked guides
 
@@ -50,7 +55,7 @@ Receipts blanks out phone numbers, emails and links, and skips texts about illne
 
 | | |
 |---|---|
-| What's in it | Names as shown on your screen, birds, awards, and the counts for 30 days, 6 months, a year and all time. Slang from our list and top emoji too, unless you chose Just the numbers. |
+| What's in it | Names as shown on your screen, birds, awards, and the counts for 30 days, 6 months, a year and all time. The single words in the word clouds, slang and top emoji too, unless you chose Just the numbers. |
 | What's never in it | Texts, quotes, phone numbers, emails, your contacts file, your other chats. |
 | The lock | AES-256-GCM. The key comes from the password through PBKDF2 (SHA-256, 600,000 rounds). |
 | The password | 16 random characters picked by the app, about 79 bits. You can't choose your own, because a public file can be guessed at forever and made-up passwords get guessed. |

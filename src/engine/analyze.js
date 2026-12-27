@@ -1,9 +1,9 @@
 /* Turns messages into tallies, then tallies into a field guide.
  *
- * Words are read once, scored, and dropped. What stays in memory per message is a time,
- * a sender, and a few small numbers. */
+ * Each text is read once, scored, and dropped. What stays in memory per message is a time, a sender,
+ * a few small numbers, and which words from our own list it used (not in the order they were said). */
 const PD_ANALYZE = (() => {
-  const { F, slang, read, quotable, SMS_TAP } = PD_LEX;
+  const { F, slang, read, quotable, cloudIds, cloudWord, SMS_TAP } = PD_LEX;
   const HOUR = 3600e3, DAY = 24 * HOUR;
   const REPLY_MAX = 12 * HOUR;      // after this a reply is really a new conversation
   const TALK_GAP = 30 * 60e3;       // "right after" means within half an hour
@@ -13,7 +13,7 @@ const PD_ANALYZE = (() => {
 
   // Collects one chat.
   function collector(mode) {
-    const T = [], W = [], FL = [], MD = [], WC = [], EM = [], SL = [], MEDIA = [];
+    const T = [], W = [], FL = [], MD = [], WC = [], EM = [], SL = [], CL = [], MEDIA = [];
     const guid = new Map(), taps = new Map(), loose = [];
     const quotes = new Map();
     const words = mode !== 'numbers';
@@ -43,7 +43,7 @@ const PD_ANALYZE = (() => {
         if (words && m.text) {
           const r = read(m.text);
           FL.push(r.flags); MD.push(r.mood); WC.push(r.words);
-          SL.push(r.slang.length ? r.slang : null); EM.push(r.emojis.length ? r.emojis.slice(0, 8) : null);
+          SL.push(r.slang.length ? r.slang : null); EM.push(r.emojis.length ? r.emojis.slice(0, 8) : null); CL.push(cloudIds(r, m.text));
           if (mode === 'receipts' && r.words >= 2) {
             const kinds = [];
             if (r.flags & F.PLAN) kinds.push('plans');
@@ -53,11 +53,11 @@ const PD_ANALYZE = (() => {
             if (r.flags & F.FORMAL) kinds.push('formal');
             if (r.flags & F.CAPS) kinds.push('caps');
             if (r.slang.filter(s => slang[s].gen === 'z').length >= 2) kinds.push('slang');
-            if (r.mood > 0.75) kinds.push('sunny');
-            if (r.mood < -0.6) kinds.push('hater');
+            if (r.mood > 0.8) kinds.push('sunny');
+            if (r.flags & F.GRIPE) kinds.push('hater');
             if (kinds.length) { const q = quotable(m.text, r.flags); if (q) for (const k of kinds) keepQuote(k, m.who, m.t, q); }
           }
-        } else { FL.push(0); MD.push(0); WC.push(0); SL.push(null); EM.push(null); }
+        } else { FL.push(0); MD.push(0); WC.push(0); SL.push(null); EM.push(null); CL.push(null); }
       },
       done(names) {
         // Put everything in time order once.
@@ -70,7 +70,7 @@ const PD_ANALYZE = (() => {
         });
         guid.clear(); taps.clear();
         return { mode, names, n: T.length, T: Float64Array.from(pick(T)), W: Uint8Array.from(pick(W)), FL: Uint32Array.from(pick(FL)),
-          MD: Float32Array.from(pick(MD)), WC: Uint16Array.from(pick(WC)), MEDIA: Uint8Array.from(pick(MEDIA)), SL: pick(SL), EM: pick(EM), reacts, quotes };
+          MD: Float32Array.from(pick(MD)), WC: Uint16Array.from(pick(WC)), MEDIA: Uint8Array.from(pick(MEDIA)), SL: pick(SL), EM: pick(EM), CL: pick(CL), reacts, quotes };
       }
     };
   }
@@ -88,7 +88,7 @@ const PD_ANALYZE = (() => {
       z: 0, m: 0, x: 0, formal: 0, caps: 0, questions: 0, slang: new Map(), emoji: new Map()
     }));
     const reply = Array.from({ length: P }, () => new Array(P).fill(0));
-    const terms = new Map();
+    const said = new Map();
     const weekStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d.getTime(); };
     const weeks = new Map(), days = new Map();
     const answeredPlan = new Array(P).fill(-1);
@@ -118,7 +118,8 @@ const PD_ANALYZE = (() => {
 
       if (words) {
         const md = C.MD[i];
-        if (md) { p.moodSum += md; p.moodN++; if (md > 0.15) p.pos++; else if (md < -0.15) p.neg++; }
+        if (md) { p.moodSum += md; p.moodN++; if (md > 0) p.pos++; }
+        if (fl & F.GRIPE) p.neg++;   // complaints and digs, not sad texts
         if (fl & F.FORMAL) p.formal++;
         if (fl & F.CAPS) p.caps++;
         if (fl & F.QUESTION) p.questions++;
@@ -134,8 +135,8 @@ const PD_ANALYZE = (() => {
         }
         if (C.SL[i]) for (const s of C.SL[i]) {
           p.slang.set(s, (p.slang.get(s) || 0) + 1); p[slang[s].gen]++;
-          let q = terms.get(s); if (!q) terms.set(s, q = new Array(P).fill(0)); q[w]++;
         }
+        if (C.CL[i]) for (const s of C.CL[i]) { let q = said.get(s); if (!q) said.set(s, q = new Array(P).fill(0)); q[w]++; }
         if (C.EM[i]) for (const e of C.EM[i]) p.emoji.set(e, (p.emoji.get(e) || 0) + 1);
       }
     }
@@ -181,10 +182,22 @@ const PD_ANALYZE = (() => {
     return {
       mode: C.mode, from, to, total, before: comparable ? before : null, first: total ? C.T[a] : null, last: total ? C.T[b - 1] : null,
       people: out, reply: reply.map(r => r.map(v => Math.round(v))), weeks: wk, streak: best, busiest, activeDays: dayList.length, planCount,
-      vocab: [...terms.entries()].map(([s, by]) => ({ term: slang[s].term, gen: slang[s].gen, meaning: slang[s].meaning, by, n: by.reduce((x, y) => x + y, 0) }))
-        .filter(v => v.n >= 3).sort((x, y) => y.n - x.n).slice(0, 14),
+      cloud: cloud(said, out),
       awards: awards(out, C, planCount, from, to)
     };
+  }
+
+  /* The word clouds: one for the whole chat, one per person. `by` is how many of each person's texts used
+   * the word. A person's cloud favours words they use more than the others do, or everyone's would look alike. */
+  function cloud(said, people) {
+    const rows = [...said.entries()].map(([id, by]) => ({ id, by, n: by.reduce((x, y) => x + y, 0) })).filter(r => r.n >= 3);
+    const all = rows.slice().sort((x, y) => y.n - x.n || x.id - y.id).slice(0, 60), total = people.reduce((s, p) => s + p.msgs, 0);
+    const each = people.map((p, i) => {
+      const lift = r => { const mine = r.by[i] / Math.max(1, p.msgs), rest = (r.n - r.by[i] + 1) / Math.max(1, total - p.msgs + 1); return r.by[i] * Math.sqrt(mine / rest); };
+      return rows.filter(r => r.by[i] >= 2).map(r => [lift(r), r]).sort((x, y) => y[0] - x[0] || x[1].id - y[1].id).slice(0, 45).map(x => x[1]);
+    });
+    const used = [...new Set([...all, ...each.flat()])], at = new Map(used.map((r, k) => [r, k]));
+    return { words: used.map(r => ({ w: cloudWord(r.id), n: r.n, by: r.by })), all: all.map(r => at.get(r)), each: each.map(l => l.map(r => at.get(r))) };
   }
 
   /* Awards. Each one ranks people by a rate, so the loudest person does not win

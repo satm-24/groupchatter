@@ -17,18 +17,22 @@
   S = fresh();
 
   /* The exit gate. Everything leaving this worker passes through here, and any text that
-   * is not a name, a chat title or a word from our own slang list stops the message.
+   * is not a name, a chat title or a word from our own lists stops the message.
    * Quotes pass only in Receipts mode. */
   const known = new Set();
-  for (const s of PD_LEX.slang) { known.add(s.term); known.add(s.meaning); known.add(s.gen); }
+  for (const s of PD_LEX.slang) known.add(s.term);
   const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'names', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
     'sunny', 'hater', 'slang', 'formal', 'yap', 'night', 'start', 'kill', 'double', 'slow', 'fast', 'hype', 'caps', 'lurk', 'not-sqlite', 'damaged', 'encoding',
     'no-table', 'not-messages', 'empty', 'unknown', 'too-big', 'gate', 'probe', '']);
+  // The word clouds may use any single word on the mood model's list, but only in the one place meant for it.
+  let listed = null;
+  const onList = v => (listed = listed || new Set(PD_MOOD.words().filter(w => /^[a-z]{3,}$/.test(w)))).has(v);
   const isEmoji = s => s.length <= 8 && /^[\p{Extended_Pictographic}\uFE0F\u200D]+$/u.test(s);
   function gate(v, key, depth) {
     if (depth > 9) throw new Error('gate');
     if (typeof v === 'string') {
       if (key === 'text' && S.mode === 'receipts' && v.length <= 110) return;
+      if (key === 'w' && onList(v)) return;
       if (FIXED.has(v) || known.has(v) || isEmoji(v)) return;
       throw new Error('gate');
     }
