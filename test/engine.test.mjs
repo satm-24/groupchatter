@@ -116,7 +116,7 @@ await ok('extra words reach the word clouds and change nothing else', () => {
   const w = boot(), run = (q, js) => { w.g.Q = q; return vm.runInContext(js, w.g); }, words = q => [...run(q, '[...(PD_LEX.cloudIds(PD_LEX.read(Q), Q) || [])].map(PD_LEX.cloudWord)')];
   const extra = [...run('', 'PD_LEX.extra')]; assert.equal(new Set(extra).size, extra.length, 'listed twice');
   for (const x of extra) { assert.ok(/^[a-z]{2,}$/.test(x), x); assert.deepEqual(words(x), [x]); assert.equal(run(x, 'PD_LEX.read(Q).slang.length'), 0, x + ' is already slang'); if (x.length > 2) assert.equal(run(x, 'PD_MOOD.id(Q)'), undefined, x + ' is already known'); }
-  assert.deepEqual(words('BANGERRRR'), ['banger']); assert.deepEqual(words('batch'), ['batch']); assert.deepEqual(words('zzyzxq'), []);
+  assert.deepEqual(words('BANGERRRR'), ['banger']); assert.deepEqual(words('batch'), ['batch']); assert.deepEqual(words('ur so sped'), ['sped']); assert.deepEqual(words('oh dick'), ['dick']); assert.deepEqual(words('zzyzxq'), []);
   assert.deepEqual(words('that banger got them to the hospital'), []);
 });
 await ok('reads plan talk, slang and mood across generations', () => {
