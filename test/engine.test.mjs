@@ -78,7 +78,7 @@ for (const mode of ['numbers', 'gist']) await ok(`${mode}: no message text ever 
   const all = JSON.stringify(w.sent); const hit = all.indexOf('0199'); if (hit > 0) console.log('      digits 0199 seen inside:', all.slice(hit - 14, hit + 14));
   for (const s of ['CANARY', 'for tacos', 'lemme check', 'secret.person', 'Mission', 'grandpa', 'hospital', '555 0199']) assert.ok(!all.includes(s), 'leaked ' + s + ' in ' + all.slice(all.indexOf(s) - 40, all.indexOf(s) + 40));
   // Single words may leave for the word clouds, one at a time and only from the app's own list.
-  const C = rep.report.cloud, listed = new Set(vm.runInContext('[...PD_MOOD.words(), ...PD_LEX.slang.map(s => s.term)]', w.g));
+  const C = rep.report.cloud, listed = new Set(vm.runInContext('[...PD_MOOD.words(), ...PD_LEX.extra, ...PD_LEX.slang.map(s => s.term)]', w.g));
   if (mode === 'numbers') assert.equal(C.words.length, 0);
   else { assert.ok(C.words.some(x => x.w === 'tacos')); assert.ok(C.all.length > 5 && C.each.every(l => l.length)); for (const x of C.words) { assert.ok(listed.has(x.w), x.w); assert.ok(x.n >= 3); assert.equal(x.by.reduce((a, b) => a + b), x.n); } }
   if (mode === 'numbers') { assert.equal(rep.report.people[0].plans, 0); assert.ok(rep.report.awards.find(a => a.id === 'maybe').locked); }
@@ -111,6 +111,13 @@ await ok('garbage and damaged files fail politely', async () => {
 await ok('litty reaches the word clouds, stretched or not', () => {
   const w = boot();
   for (const t of ['that was litty', 'LITTYYY tonight', 'litty af']) { w.g.Q = t; assert.ok(vm.runInContext('[...PD_LEX.cloudIds(PD_LEX.read(Q), Q)].map(PD_LEX.cloudWord)', w.g).includes('litty'), t); }
+});
+await ok('extra words reach the word clouds and change nothing else', () => {
+  const w = boot(), run = (q, js) => { w.g.Q = q; return vm.runInContext(js, w.g); }, words = q => [...run(q, '[...(PD_LEX.cloudIds(PD_LEX.read(Q), Q) || [])].map(PD_LEX.cloudWord)')];
+  const extra = [...run('', 'PD_LEX.extra')]; assert.equal(new Set(extra).size, extra.length, 'listed twice');
+  for (const x of extra) { assert.ok(/^[a-z]{2,}$/.test(x), x); assert.deepEqual(words(x), [x]); assert.equal(run(x, 'PD_LEX.read(Q).slang.length'), 0, x + ' is already slang'); if (x.length > 2) assert.equal(run(x, 'PD_MOOD.id(Q)'), undefined, x + ' is already known'); }
+  assert.deepEqual(words('BANGERRRR'), ['banger']); assert.deepEqual(words('batch'), ['batch']); assert.deepEqual(words('zzyzxq'), []);
+  assert.deepEqual(words('that banger got them to the hospital'), []);
 });
 await ok('reads plan talk, slang and mood across generations', () => {
   const w = boot(); const rd = s => { w.g.Q = s; return vm.runInContext('(() => { const r = PD_LEX.read(Q), F = PD_LEX.F; return JSON.stringify({ m: r.mood, plan: !!(r.flags & F.PLAN), maybe: !!(r.flags & F.MAYBE), cancel: !!(r.flags & F.CANCEL), down: !!(r.flags & F.DOWN), formal: !!(r.flags & F.FORMAL), slang: r.slang.map(i => PD_LEX.slang[i].term) }) })()', w.g); };

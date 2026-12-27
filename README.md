@@ -76,7 +76,7 @@ One extra check reads five real Apple-format samples. They belong to [imessage-e
 |---|---|
 | `src/engine/` | Reads the file and does the counting. The only place that ever sees a text. |
 | `src/ui/` | Everything you look at. Names and words for the awards are in `copy.js`. |
-| `src/engine/lexicon.js` | The slang list, about 130 terms. Add to it when it gets old, which will be soon. |
+| `src/engine/lexicon.js` | The slang list, about 130 terms, and `EXTRA`, about 280 more words that only count toward the word clouds. Add to them when they get old, which will be soon. |
 | `src/engine/mood.js` | Runs the mood model. Its weights are in `model.js`, made by the scripts in `train/`. |
 
 ## Host it

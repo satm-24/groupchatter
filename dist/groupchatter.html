@@ -1128,7 +1128,7 @@ nifty|x|1.3|clever, useful`;
   }
 
   /* Words for the word clouds. A word only counts if it's on the app's own list: the common words the
-   * mood model learned, plus the slang above. Filler is left out. So are texts about illness, loss or a
+   * mood model learned, plus the slang above and the extra words below. Filler is left out. So are texts about illness, loss or a
    * crisis, and texts that look like they hold a password or an address. What comes back is one number
    * per word, sorted, so the order they were said in is gone. */
   const FILLER = new Set(`the and for you your yours youre youll youve youd that thats this these those with was were are arent isnt wasnt but not have has had havent hasnt havnt having its itll she her hers shes him his hes they them their theyre theyll theyve theyd our ours ourselves
@@ -1136,17 +1136,34 @@ nifty|x|1.3|clever, useful`;
     did didnt does doesnt dont doing done got get gets getting gotta gonna going goes went gone wanna want wants wanted let lets like just also even ever still yet already about above after again against because been before being below between both down during from further into off once out over through under until while with without
     about around back well really one two way ive ill ima ims were weve wed now him yes yeah yep yup nope okay sure see saw seen say says said saying tell told know knew known think thought thinking thing things make makes made making take takes took come comes came coming put use used need needs needed look looks looking lot lots bit kind sort maybe actually probably though tho through anyway else
     per via etc mine myself yourself himself herself itself themselves upon since thru nor yall gon aint isn don didn doesn wasn couldn wouldn shouldn hasn haven aren amp name religion ones cuz cause ok kk ya yea ye oh ohh ah uh um hmm mm hey hi hello right good time day today`.split(/\s+/));
-  const SLANG_AT = 30000;   // ids from here up are slang terms, below are the model's words
+  // Slang and chat words the model never learned. They only count toward the word clouds: no mood, no awards.
+  // Two-letter words only count if they're here. To add a word, put it anywhere in this list and rebuild.
+  const EXTRA = `af ez gg np tf yo ew ggs
+    batched batches broski brodie bruv bruva homies cuh blud jit shorty girlie girlies gurl gworl babes bub bois kween bffs pookie pooks
+    vibing vibey vibed gassed juiced chuffed knackered faded zooted plastered hammered tipsy sloshed boozy pregaming rager func kickback darty afters sesh hangy
+    bougie boujee bougee bussing ratchet yeet yeeted yee yeehaw yuh yessir yessirski yurr ayo wassup wsg wsp hbu wbu nbd lmk ily ilysm tysm fyp ootd obv obvi obvs deff deadass ded fasho icl jking tmi bts innit wagwan peng hecka lowk highk lowkenuinely
+    simp simping ghosting flake flaky flaking cuffed cuffing hookup rizzler rizzed rizzing rizzy looksmaxxing maxxing mogged mogging mog mewing fanum gooning gooner edging
+    cooks devoured cunty mothering slayed slaying slays purr thicc baddie hottie zaddy hawt bodied lewk shooketh snatch girlboss girlbossing gaslight gaslighting solulu trululu icks icky eww bleh crine
+    whack mids cheugy fishy dogwater crusty dusty musty moist fax slaps slapped banger bangers bop bops spill beefing opp opps snitch clout flexing drippy swaggy steeze crispy crisp racks guap moolah dipping dipped pullup tuff tapped sauced saucy
+    lfg lesgo lessgo letsgo dub dubs clutched tryhard rekt pwned glazed glaze glazer yapper yapped yaps yapathon crashout tweaking tweakin tweaked trippin buggin bugging wilding wildin wylin cray bonkers unhinged feral menace goblin gremlin goober bozo dummy dingus doofus dork degen degens degenerate
+    larp larping brainrot rot rotting bedrotting doomscrolling lockedin sixseven huzz bruzz chuzz chud bih biatch biotch thot capping capper receipts poggers pog copium coping seethe ratio ratioed memed preppy performative matcha labubu clanker slop gurt sybau ijbol touchgrass fein feining feen fiend fiending
+    deets brekkie bev bevs brewski brewskis zyn zyns vape bong edibles munchies sando`.split(/\s+/);
+  const extraAt = new Map(EXTRA.map((w, i) => [w, i]));
+  const EXTRA_AT = 20000, SLANG_AT = 30000;   // ids from 30000 up are slang terms, from 20000 up are extra words, below are the model's words
   function cloudIds(r, text) {
     if (r.flags & F.HEAVY || SECRET.test(text)) return null;
     const ids = new Set(), used = new Set();
     for (const s of r.slang) { ids.add(SLANG_AT + s); for (const w of slang[s].term.split(' ')) used.add(w); }
-    for (const w of r.bits) if (/^[a-z]{3,}$/.test(w) && !FILLER.has(w) && !used.has(w)) { const id = PD_MOOD.id(w); if (id && !single.has(w)) ids.add(id); }
+    for (const w of r.bits) {
+      const x = extraAt.get(w) ?? (w.length > 3 && !PD_MOOD.id(w) && !single.has(w) ? extraAt.get(w.replace(/([a-z])\1$/, '$1')) : undefined);   // "bangerrr" is "banger"
+      if (x !== undefined) { if (!used.has(w)) ids.add(EXTRA_AT + x); continue; }
+      if (/^[a-z]{3,}$/.test(w) && !FILLER.has(w) && !used.has(w)) { const id = PD_MOOD.id(w); if (id && !single.has(w)) ids.add(id); }
+    }
     return ids.size ? Uint16Array.from(ids).sort() : null;
   }
-  const cloudWord = id => id >= SLANG_AT ? slang[id - SLANG_AT].term : PD_MOOD.words()[id - 1];
+  const cloudWord = id => id >= SLANG_AT ? slang[id - SLANG_AT].term : id >= EXTRA_AT ? EXTRA[id - EXTRA_AT] : PD_MOOD.words()[id - 1];
 
-  return { read, quotable, cloudIds, cloudWord, F, slang, SMS_TAP };
+  return { read, quotable, cloudIds, cloudWord, F, slang, extra: EXTRA, SMS_TAP };
 })();
 
 /* Turns messages into tallies, then tallies into a field guide.
@@ -1558,9 +1575,9 @@ const PD_DEMO = (() => {
   const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'names', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
     'sunny', 'hater', 'slang', 'formal', 'yap', 'night', 'start', 'kill', 'double', 'slow', 'fast', 'hype', 'caps', 'lurk', 'not-sqlite', 'damaged', 'encoding',
     'no-table', 'not-messages', 'empty', 'unknown', 'too-big', 'gate', 'probe', '']);
-  // The word clouds may use any single word on the mood model's list, but only in the one place meant for it.
+  // The word clouds may use any single word on the mood model's list or the extra list, but only in the one place meant for it.
   let listed = null;
-  const onList = v => (listed = listed || new Set(PD_MOOD.words().filter(w => /^[a-z]{3,}$/.test(w)))).has(v);
+  const onList = v => (listed = listed || new Set([...PD_MOOD.words().filter(w => /^[a-z]{3,}$/.test(w)), ...PD_LEX.extra])).has(v);
   const isEmoji = s => s.length <= 8 && /^[\p{Extended_Pictographic}\uFE0F\u200D]+$/u.test(s);
   function gate(v, key, depth) {
     if (depth > 9) throw new Error('gate');

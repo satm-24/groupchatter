@@ -24,9 +24,9 @@
   const FIXED = new Set(['numbers', 'gist', 'receipts', 'ready', 'rooms', 'names', 'report', 'overlap', 'error', 'progress', 'wiped', 'plans', 'maybe', 'cancel', 'down', 'clown',
     'sunny', 'hater', 'slang', 'formal', 'yap', 'night', 'start', 'kill', 'double', 'slow', 'fast', 'hype', 'caps', 'lurk', 'not-sqlite', 'damaged', 'encoding',
     'no-table', 'not-messages', 'empty', 'unknown', 'too-big', 'gate', 'probe', '']);
-  // The word clouds may use any single word on the mood model's list, but only in the one place meant for it.
+  // The word clouds may use any single word on the mood model's list or the extra list, but only in the one place meant for it.
   let listed = null;
-  const onList = v => (listed = listed || new Set(PD_MOOD.words().filter(w => /^[a-z]{3,}$/.test(w)))).has(v);
+  const onList = v => (listed = listed || new Set([...PD_MOOD.words().filter(w => /^[a-z]{3,}$/.test(w)), ...PD_LEX.extra])).has(v);
   const isEmoji = s => s.length <= 8 && /^[\p{Extended_Pictographic}\uFE0F\u200D]+$/u.test(s);
   function gate(v, key, depth) {
     if (depth > 9) throw new Error('gate');
